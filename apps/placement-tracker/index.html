@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Placement Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#6366f1;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s;overflow-x:auto}
+.container{min-width:1200px}
+.header{margin-bottom:32px;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:1.6rem;font-weight:700}
+
+.board{display:flex;gap:20px;align-items:flex-start}
+.column{flex:1;background:rgba(0,0,0,0.05);border-radius:var(--r);padding:16px;min-height:500px;border:1px dashed var(--border)}
+[data-theme="light"] .column{background:rgba(0,0,0,0.02)}
+.column-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding:0 4px}
+.column-title{font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text2)}
+.column-count{font-size:.7rem;padding:2px 8px;background:var(--bg3);border-radius:100px;color:var(--text2)}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;cursor:grab;transition:all .2s;position:relative}
+.card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+.card-company{font-weight:700;font-size:.95rem;margin-bottom:4px}
+.card-role{font-size:.8rem;color:var(--text2);margin-bottom:12px}
+.card-footer{display:flex;justify-content:space-between;align-items:center;font-size:.7rem;color:var(--text-muted);padding-top:10px;border-top:1px solid var(--border)}
+
+.tag{padding:2px 8px;border-radius:4px;font-size:.65rem;font-weight:600}
+.tag-high{background:rgba(239,68,68,.1);color:#ef4444}
+.tag-med{background:rgba(245,158,11,.1);color:#f59e0b}
+.tag-low{background:rgba(59,130,246,.1);color:#3b82f6}
+
+.btn{padding:8px 16px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;font-size:.85rem}
+.btn-primary{background:var(--accent);color:#fff}
+
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal.active{display:flex}
+.modal-content{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:24px;width:100%;max-width:400px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px}
+.input-field{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;outline:none;font-family:inherit}
+
+.card-actions{position:absolute;top:10px;right:10px;display:flex;gap:4px;opacity:0;transition:opacity .2s}
+.card:hover .card-actions{opacity:1}
+.action-btn{background:transparent;border:none;color:var(--text2);cursor:pointer;font-size:.9rem}
+.action-btn:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>🚀 Placement Tracker</h1>
+      <p style="color:var(--text2); font-size:.85rem">Track your job and internship applications</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal()">+ Add Application</button>
+  </div>
+
+  <div class="board" id="board">
+    <div class="column" id="col-applied">
+      <div class="column-header"><span class="column-title">Applied</span><span class="column-count" id="count-applied">0</span></div>
+      <div class="column-cards" id="cards-applied"></div>
+    </div>
+    <div class="column" id="col-test">
+      <div class="column-header"><span class="column-title">Online Test</span><span class="column-count" id="count-test">0</span></div>
+      <div class="column-cards" id="cards-test"></div>
+    </div>
+    <div class="column" id="col-interview">
+      <div class="column-header"><span class="column-title">Interview</span><span class="column-count" id="count-interview">0</span></div>
+      <div class="column-cards" id="cards-interview"></div>
+    </div>
+    <div class="column" id="col-offer">
+      <div class="column-header"><span class="column-title">Offered</span><span class="column-count" id="count-offer">0</span></div>
+      <div class="column-cards" id="cards-offer"></div>
+    </div>
+    <div class="column" id="col-reject">
+      <div class="column-header"><span class="column-title">Rejected</span><span class="column-count" id="count-reject">0</span></div>
+      <div class="column-cards" id="cards-reject"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h2 style="margin-bottom:20px; font-size:1.2rem">Add Application</h2>
+    <div class="form-group">
+      <label>Company Name</label>
+      <input type="text" id="compInput" class="input-field" placeholder="e.g. Google">
+    </div>
+    <div class="form-group">
+      <label>Job Role</label>
+      <input type="text" id="roleInput" class="input-field" placeholder="e.g. SDE Intern">
+    </div>
+    <div class="form-group">
+      <label>Package / Stipend</label>
+      <input type="text" id="pkgInput" class="input-field" placeholder="e.g. 15 LPA / 50k pm">
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select id="statusInput" class="input-field">
+        <option value="applied">Applied</option>
+        <option value="test">Online Test</option>
+        <option value="interview">Interview</option>
+        <option value="offer">Offered</option>
+        <option value="reject">Rejected</option>
+      </select>
+    </div>
+    <div style="display:flex; gap:12px; margin-top:24px">
+      <button class="btn" style="flex:1; background:var(--bg3); color:var(--text)" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveApp()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'appdash-placement-data';
+let apps = [];
+
+function load() {
+  try {
+    apps = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {}
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(apps));
+  render();
+}
+
+function openModal() { document.getElementById('modal').classList.add('active'); }
+function closeModal() { document.getElementById('modal').classList.remove('active'); }
+
+function saveApp() {
+  const company = document.getElementById('compInput').value;
+  const role = document.getElementById('roleInput').value;
+  const pkg = document.getElementById('pkgInput').value;
+  const status = document.getElementById('statusInput').value;
+
+  if (!company || !role) return alert('Fill required fields');
+
+  apps.push({ id: Date.now(), company, role, pkg, status, date: new Date().toLocaleDateString() });
+  save();
+  closeModal();
+  document.getElementById('compInput').value = '';
+}
+
+function moveApp(id, newStatus) {
+  const app = apps.find(a => a.id === id);
+  app.status = newStatus;
+  save();
+}
+
+function deleteApp(id) {
+  apps = apps.filter(a => a.id !== id);
+  save();
+}
+
+function render() {
+  const statuses = ['applied', 'test', 'interview', 'offer', 'reject'];
+  statuses.forEach(s => {
+    const col = document.getElementById('cards-' + s);
+    const count = document.getElementById('count-' + s);
+    const filtered = apps.filter(a => a.status === s);
+    
+    count.textContent = filtered.length;
+    col.innerHTML = filtered.map(a => `
+      <div class="card">
+        <div class="card-actions">
+          <select class="action-btn" style="font-size: .7rem" onchange="moveApp(${a.id}, this.value)">
+            <option value="">Move...</option>
+            ${statuses.filter(st=>st!==s).map(st=>`<option value="${st}">${st}</option>`).join('')}
+          </select>
+          <button class="action-btn" onclick="deleteApp(${a.id})">🗑</button>
+        </div>
+        <div class="card-company">${a.company}</div>
+        <div class="card-role">${a.role}</div>
+        <div class="card-footer">
+          <span>💰 ${a.pkg || 'N/A'}</span>
+          <span>📅 ${a.date}</span>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+load();
+render();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Schedule</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#3b82f6;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s}
+.container{max-width:800px;margin:0 auto}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}
+.header h1{font-size:1.6rem;font-weight:700}
+
+.btn{padding:10px 20px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;font-size:.85rem}
+.btn-primary{background:var(--accent);color:#fff}
+
+.exam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.exam-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;position:relative;transition:all .2s}
+.exam-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.exam-date{font-size:.8rem;color:var(--accent);font-weight:600;text-transform:uppercase;margin-bottom:8px}
+.exam-name{font-weight:700;font-size:1.1rem;margin-bottom:4px}
+.exam-type{font-size:.7rem;display:inline-block;padding:2px 8px;border-radius:100px;background:var(--bg3);color:var(--text2);margin-bottom:12px}
+.exam-info{display:flex;align-items:center;gap:12px;font-size:.8rem;color:var(--text2);margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal.active{display:flex}
+.modal-content{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:24px;width:100%;max-width:400px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px}
+.input-field{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;outline:none;font-family:inherit}
+
+.countdown{font-size:.75rem;padding:4px 10px;border-radius:6px;background:rgba(59,130,246,0.1);color:var(--accent);font-weight:500}
+.countdown.soon{background:rgba(239,68,68,0.1);color:#ef4444}
+
+.delete-btn{position:absolute;top:10px;right:10px;background:transparent;border:none;color:var(--text2);cursor:pointer;opacity:0;transition:opacity .2s}
+.exam-card:hover .delete-btn{opacity:1}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>📅 Exam Schedule</h1>
+      <p style="color:var(--text2); font-size:.85rem">Don't miss your deadlines</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal()">+ Add Exam</button>
+  </div>
+
+  <div id="examGrid" class="exam-grid"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h2 style="margin-bottom:20px; font-size:1.2rem">Add New Exam</h2>
+    <div class="form-group">
+      <label>Subject Name</label>
+      <input type="text" id="subjInput" class="input-field" placeholder="e.g. Operating Systems">
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="dateInput" class="input-field">
+    </div>
+    <div class="form-group">
+      <label>Exam Type</label>
+      <select id="typeInput" class="input-field">
+        <option>Final Examination</option>
+        <option>Mid-Term / Internal</option>
+        <option>Lab / Practical</option>
+        <option>Quiz / Viva</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Time</label>
+      <input type="time" id="timeInput" class="input-field" value="09:30">
+    </div>
+    <div style="display:flex; gap:12px; margin-top:24px">
+      <button class="btn" style="flex:1; background:var(--bg3); color:var(--text)" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveExam()">Save Exam</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'appdash-exam-data';
+let exams = [];
+
+function load() {
+  try {
+    exams = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    exams.sort((a,b) => new Date(a.date) - new Date(b.date));
+  } catch {}
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(exams));
+  render();
+}
+
+function openModal() { document.getElementById('modal').classList.add('active'); }
+function closeModal() { document.getElementById('modal').classList.remove('active'); }
+
+function saveExam() {
+  const name = document.getElementById('subjInput').value;
+  const date = document.getElementById('dateInput').value;
+  const type = document.getElementById('typeInput').value;
+  const time = document.getElementById('timeInput').value;
+
+  if (!name || !date) return alert('Please fill required fields');
+
+  exams.push({ id: Date.now(), name, date, type, time });
+  exams.sort((a,b) => new Date(a.date) - new Date(b.date));
+  save();
+  closeModal();
+  // Clear inputs
+  document.getElementById('subjInput').value = '';
+  document.getElementById('dateInput').value = '';
+}
+
+function deleteExam(id) {
+  exams = exams.filter(e => e.id !== id);
+  save();
+}
+
+function getCountdown(dateStr) {
+  const diff = new Date(dateStr) - new Date();
+  const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+  if (days < 0) return 'Passed';
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return `${days} days left`;
+}
+
+function formatDate(dateStr) {
+  return new Date(dateStr).toLocaleDateString('en-US', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function render() {
+  const grid = document.getElementById('examGrid');
+  if (exams.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:60px; color:var(--text2)">No exams scheduled. Relax!</div>`;
+    return;
+  }
+
+  grid.innerHTML = exams.map(exam => {
+    const countdown = getCountdown(exam.date);
+    const isSoon = countdown.includes('left') && parseInt(countdown) <= 3 || countdown === 'Tomorrow' || countdown === 'Today';
+    
+    return `
+      <div class="exam-card">
+        <button class="delete-btn" onclick="deleteExam(${exam.id})">🗑</button>
+        <div class="exam-date">${formatDate(exam.date)}</div>
+        <div class="exam-name">${exam.name}</div>
+        <div class="exam-type">${exam.type}</div>
+        <div class="exam-info">
+          <span>🕒 ${exam.time}</span>
+          <span class="countdown ${isSoon ? 'soon' : ''}">${countdown}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+load();
+render();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

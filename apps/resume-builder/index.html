@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Builder</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f8fafc;--bg2:#ffffff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--accent:#6366f1;--border:#e2e8f0;--r:12px}
+[data-theme="dark"]{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--border:#1e2d4a}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:all .3s}
+
+.app-wrapper{display:flex;height:100vh;overflow:hidden}
+.editor{flex:1;padding:32px;overflow-y:auto;border-right:1px solid var(--border);max-width:500px}
+.preview-pane{flex:1.5;padding:32px;background:var(--bg3);overflow-y:auto;display:flex;justify-content:center}
+
+.section{margin-bottom:32px}
+.section-title{font-size:.85rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+
+.input-group{margin-bottom:16px}
+.input-group label{display:block;font-size:.75rem;font-weight:600;color:var(--text2);margin-bottom:6px}
+.input-field{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;outline:none;font-family:inherit;font-size:.85rem}
+.input-field:focus{border-color:var(--accent)}
+
+.item-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px;position:relative}
+.btn{padding:8px 16px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;font-size:.8rem}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-danger{background:transparent;color:#ef4444;font-size:.7rem;padding:4px 8px}
+
+/* Preview Styles (A4 style) */
+.resume-paper{width:210mm;min-height:297mm;background:white;color:black;padding:20mm;box-shadow:0 10px 30px rgba(0,0,0,0.1);font-family:'Inter',sans-serif}
+.res-header{text-align:center;margin-bottom:20px;border-bottom:2px solid #000;padding-bottom:15px}
+.res-name{font-size:24pt;font-weight:800;text-transform:uppercase;margin-bottom:5px}
+.res-contact{font-size:9pt;color:#444;display:flex;justify-content:center;gap:15px;flex-wrap:wrap}
+.res-section{margin-top:20px}
+.res-section-title{font-size:11pt;font-weight:700;text-transform:uppercase;border-bottom:1px solid #ddd;margin-bottom:8px;padding-bottom:2px}
+.res-item{margin-bottom:12px}
+.res-item-head{display:flex;justify-content:space-between;font-weight:700;font-size:10pt}
+.res-item-sub{font-style:italic;font-size:9pt;color:#555;margin-bottom:4px}
+.res-item-desc{font-size:9pt;line-height:1.4;color:#333;white-space:pre-wrap}
+.res-skills{display:flex;flex-wrap:wrap;gap:8px;margin-top:5px}
+.res-skill-tag{font-size:9pt;font-weight:500}
+
+@media print {
+  body{background:white}
+  .editor, .header-controls{display:none}
+  .preview-pane{padding:0;background:white}
+  .resume-paper{box-shadow:none;margin:0}
+}
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+  <div class="editor">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px">
+      <h2 style="font-size:1.2rem">Builder</h2>
+      <button class="btn btn-primary" onclick="window.print()">Download PDF</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Personal Info</div>
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" class="input-field" placeholder="John Doe" oninput="updateData('name', this.value)">
+      </div>
+      <div class="input-group">
+        <label>Contact Info (Email, Phone, LinkedIn, GitHub)</label>
+        <input type="text" class="input-field" placeholder="email@example.com | +91... | linkedin.com/..." oninput="updateData('contact', this.value)">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Education <button class="btn btn-primary" style="padding:2px 8px; font-size:.6rem" onclick="addItem('education')">+ Add</button></div>
+      <div id="educationInputs"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Experience <button class="btn btn-primary" style="padding:2px 8px; font-size:.6rem" onclick="addItem('experience')">+ Add</button></div>
+      <div id="experienceInputs"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Projects <button class="btn btn-primary" style="padding:2px 8px; font-size:.6rem" onclick="addItem('projects')">+ Add</button></div>
+      <div id="projectsInputs"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Skills</div>
+      <div class="input-group">
+        <label>Comma separated skills</label>
+        <textarea class="input-field" rows="4" placeholder="Java, Python, React, SQL..." oninput="updateData('skills', this.value)"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-pane">
+    <div class="resume-paper" id="resumePreview">
+      <div class="res-header">
+        <div class="res-name" id="prevName">YOUR NAME</div>
+        <div class="res-contact" id="prevContact">email@example.com | Phone | Location</div>
+      </div>
+
+      <div class="res-section">
+        <div class="res-section-title">Education</div>
+        <div id="prevEducation"></div>
+      </div>
+
+      <div class="res-section">
+        <div class="res-section-title">Experience</div>
+        <div id="prevExperience"></div>
+      </div>
+
+      <div class="res-section">
+        <div class="res-section-title">Projects</div>
+        <div id="prevProjects"></div>
+      </div>
+
+      <div class="res-section">
+        <div class="res-section-title">Skills</div>
+        <div class="res-skills" id="prevSkills"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let resumeData = {
+  name: 'YOUR NAME',
+  contact: 'email@example.com | +91 9876543210 | City, India',
+  education: [{ inst: 'University Name', degree: 'B.Tech in CSE', year: '2020 - 2024', gpa: '9.0 CGPA' }],
+  experience: [{ role: 'Software Intern', company: 'Tech Corp', duration: 'Summer 2023', desc: 'Developed a feature for...' }],
+  projects: [{ title: 'Smart App', tech: 'React, Firebase', desc: 'Built a collaborative task manager.' }],
+  skills: 'Java, Python, JavaScript, React, Node.js, SQL, Git'
+};
+
+function updateData(key, val) {
+  resumeData[key] = val;
+  renderPreview();
+}
+
+function addItem(type) {
+  const itemTemplates = {
+    education: { inst: '', degree: '', year: '', gpa: '' },
+    experience: { role: '', company: '', duration: '', desc: '' },
+    projects: { title: '', tech: '', desc: '' }
+  };
+  resumeData[type].push({...itemTemplates[type]});
+  renderInputs();
+  renderPreview();
+}
+
+function removeItem(type, index) {
+  resumeData[type].splice(index, 1);
+  renderInputs();
+  renderPreview();
+}
+
+function updateItem(type, index, field, val) {
+  resumeData[type][index][field] = val;
+  renderPreview();
+}
+
+function renderInputs() {
+  const educationList = document.getElementById('educationInputs');
+  educationList.innerHTML = resumeData.education.map((it, i) => `
+    <div class="item-card">
+      <button class="btn-danger" onclick="removeItem('education', ${i})">Remove</button>
+      <input type="text" class="input-field" placeholder="Institution" value="${it.inst}" oninput="updateItem('education', ${i}, 'inst', this.value)">
+      <input type="text" class="input-field" placeholder="Degree" value="${it.degree}" oninput="updateItem('education', ${i}, 'degree', this.value)">
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <input type="text" class="input-field" placeholder="Year" value="${it.year}" oninput="updateItem('education', ${i}, 'year', this.value)">
+        <input type="text" class="input-field" placeholder="GPA" value="${it.gpa}" oninput="updateItem('education', ${i}, 'gpa', this.value)">
+      </div>
+    </div>
+  `).join('');
+
+  const experienceList = document.getElementById('experienceInputs');
+  experienceList.innerHTML = resumeData.experience.map((it, i) => `
+    <div class="item-card">
+      <button class="btn-danger" onclick="removeItem('experience', ${i})">Remove</button>
+      <input type="text" class="input-field" placeholder="Role" value="${it.role}" oninput="updateItem('experience', ${i}, 'role', this.value)">
+      <input type="text" class="input-field" placeholder="Company" value="${it.company}" oninput="updateItem('experience', ${i}, 'company', this.value)">
+      <input type="text" class="input-field" placeholder="Duration" value="${it.duration}" oninput="updateItem('experience', ${i}, 'duration', this.value)">
+      <textarea class="input-field" placeholder="Description" oninput="updateItem('experience', ${i}, 'desc', this.value)">${it.desc}</textarea>
+    </div>
+  `).join('');
+
+  const projectsList = document.getElementById('projectsInputs');
+  projectsList.innerHTML = resumeData.projects.map((it, i) => `
+    <div class="item-card">
+      <button class="btn-danger" onclick="removeItem('projects', ${i})">Remove</button>
+      <input type="text" class="input-field" placeholder="Project Title" value="${it.title}" oninput="updateItem('projects', ${i}, 'title', this.value)">
+      <input type="text" class="input-field" placeholder="Tech Stack" value="${it.tech}" oninput="updateItem('projects', ${i}, 'tech', this.value)">
+      <textarea class="input-field" placeholder="Description" oninput="updateItem('projects', ${i}, 'desc', this.value)">${it.desc}</textarea>
+    </div>
+  `).join('');
+}
+
+function renderPreview() {
+  document.getElementById('prevName').textContent = resumeData.name || 'YOUR NAME';
+  document.getElementById('prevContact').textContent = resumeData.contact || 'email | phone | location';
+  
+  document.getElementById('prevEducation').innerHTML = resumeData.education.map(it => `
+    <div class="res-item">
+      <div class="res-item-head"><span>${it.inst}</span><span>${it.year}</span></div>
+      <div class="res-item-sub"><span>${it.degree}</span> • <span>${it.gpa}</span></div>
+    </div>
+  `).join('');
+
+  document.getElementById('prevExperience').innerHTML = resumeData.experience.map(it => `
+    <div class="res-item">
+      <div class="res-item-head"><span>${it.role}</span><span>${it.duration}</span></div>
+      <div class="res-item-sub">${it.company}</div>
+      <div class="res-item-desc">${it.desc}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('prevProjects').innerHTML = resumeData.projects.map(it => `
+    <div class="res-item">
+      <div class="res-item-head"><span>${it.title}</span><span>${it.tech}</span></div>
+      <div class="res-item-desc">${it.desc}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('prevSkills').innerHTML = resumeData.skills.split(',').map(s => `<span class="res-skill-tag">${s.trim()} • </span>`).join('').replace(/ • <\/span>$/, '</span>');
+}
+
+renderInputs();
+renderPreview();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

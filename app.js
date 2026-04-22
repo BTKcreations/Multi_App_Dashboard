@@ -15,14 +15,18 @@ const CATEGORY_ICONS = {
   'Productivity': '💼',
   'Education': '📚',
   'AI': '🧠',
-  'Games': '🎮'
+  'Games': '🎮',
+  'Career': '🚀',
+  'Engineering': '⚙️'
 };
 
 const CATEGORY_COLORS = {
   'Productivity': { bg: 'rgba(245, 158, 11, 0.12)', accent: '#f59e0b' },
   'Education': { bg: 'rgba(59, 130, 246, 0.12)', accent: '#3b82f6' },
   'AI': { bg: 'rgba(139, 92, 246, 0.12)', accent: '#8b5cf6' },
-  'Games': { bg: 'rgba(16, 185, 129, 0.12)', accent: '#10b981' }
+  'Games': { bg: 'rgba(16, 185, 129, 0.12)', accent: '#10b981' },
+  'Career': { bg: 'rgba(99, 102, 241, 0.12)', accent: '#6366f1' },
+  'Engineering': { bg: 'rgba(6, 182, 212, 0.12)', accent: '#06b6d4' }
 };
 
 /* ─── State ─── */

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CGPA Calculator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#3b82f6;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s}
+.container{max-width:800px;margin:0 auto}
+.header{text-align:center;margin-bottom:32px}
+.header h1{font-size:1.8rem;font-weight:700;margin-bottom:8px}
+.header p{color:var(--text2);font-size:.9rem}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);padding:20px;border-radius:var(--r);text-align:center}
+.stat-value{font-size:2rem;font-weight:700;color:var(--accent);margin-bottom:4px}
+.stat-label{font-size:.75rem;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+
+.semester{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:24px;overflow:hidden}
+.sem-header{padding:16px 20px;background:var(--bg3);display:flex;align-items:center;justify-content:space-between}
+.sem-title{font-weight:600;font-size:1rem;display:flex;align-items:center;gap:10px}
+.sem-sgpa{font-size:.85rem;font-weight:600;color:var(--accent)}
+.sem-actions{display:flex;gap:8px}
+
+.btn{padding:6px 12px;border:none;border-radius:8px;font-size:.8rem;font-weight:500;cursor:pointer;font-family:inherit;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.2)}
+.btn-danger:hover{background:#ef4444;color:#fff}
+
+.subject-table{width:100%;border-collapse:collapse}
+.subject-table th{text-align:left;font-size:.7rem;color:var(--text2);text-transform:uppercase;padding:12px 20px;border-bottom:1px solid var(--border)}
+.subject-table td{padding:12px 20px;border-bottom:1px solid var(--border-light)}
+.subject-table tr:last-child td{border-bottom:none}
+
+.input-field{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-family:inherit;font-size:.85rem;width:100%;outline:none}
+.input-field:focus{border-color:var(--accent)}
+
+.empty-state{text-align:center;padding:48px;color:var(--text2)}
+.empty-state .icon{font-size:3rem;margin-bottom:16px;opacity:.3}
+
+.grade-info{margin-top:32px;padding:20px;background:var(--bg2);border-radius:var(--r);border:1px solid var(--border)}
+.grade-info h3{font-size:.9rem;margin-bottom:12px}
+.grade-chips{display:flex;flex-wrap:wrap;gap:8px}
+.grade-chip{font-size:.7rem;padding:4px 10px;background:var(--bg3);border-radius:6px;color:var(--text2)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🎓 CGPA Calculator</h1>
+    <p>Track your academic progress semester-wise</p>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="totalCgpa">0.00</div>
+      <div class="stat-label">Cumulative CGPA</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="totalCredits">0</div>
+      <div class="stat-label">Total Credits</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="totalSemesters">0</div>
+      <div class="stat-label">Semesters</div>
+    </div>
+  </div>
+
+  <div id="semestersList"></div>
+
+  <div style="text-align:center; margin-top:20px;">
+    <button class="btn btn-primary" style="padding:12px 24px; font-size:.9rem" onclick="addSemester()">+ Add Semester</button>
+  </div>
+
+  <div class="grade-info">
+    <h3>Grade Point Mapping</h3>
+    <div class="grade-chips">
+      <span class="grade-chip">O: 10</span>
+      <span class="grade-chip">A+: 9</span>
+      <span class="grade-chip">A: 8</span>
+      <span class="grade-chip">B+: 7</span>
+      <span class="grade-chip">B: 6</span>
+      <span class="grade-chip">C: 5</span>
+      <span class="grade-chip">P: 4</span>
+      <span class="grade-chip">F: 0</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'appdash-cgpa-data';
+const GRADE_POINTS = { 'O': 10, 'A+': 9, 'A': 8, 'B+': 7, 'B': 6, 'C': 5, 'P': 4, 'F': 0 };
+
+let data = { semesters: [] };
+
+function load() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) data = JSON.parse(saved);
+  } catch {}
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  calculateTotals();
+}
+
+function addSemester() {
+  const sem = {
+    id: 'sem_' + Date.now(),
+    name: 'Semester ' + (data.semesters.length + 1),
+    subjects: [{ id: 'sub_' + Date.now(), name: '', credits: 3, grade: 'A' }]
+  };
+  data.semesters.push(sem);
+  render();
+  save();
+}
+
+function removeSemester(id) {
+  data.semesters = data.semesters.filter(s => s.id !== id);
+  render();
+  save();
+}
+
+function addSubject(semId) {
+  const sem = data.semesters.find(s => s.id === semId);
+  sem.subjects.push({ id: 'sub_' + Date.now(), name: '', credits: 3, grade: 'A' });
+  render();
+  save();
+}
+
+function removeSubject(semId, subId) {
+  const sem = data.semesters.find(s => s.id === semId);
+  sem.subjects = sem.subjects.filter(s => s.id !== subId);
+  render();
+  save();
+}
+
+function updateSubject(semId, subId, field, value) {
+  const sem = data.semesters.find(s => s.id === semId);
+  const sub = sem.subjects.find(s => s.id === subId);
+  if (field === 'credits') sub.credits = parseFloat(value) || 0;
+  else sub[field] = value;
+  renderSgpa(semId);
+  save();
+}
+
+function calculateSgpa(sem) {
+  let totalPoints = 0;
+  let totalCredits = 0;
+  sem.subjects.forEach(sub => {
+    const points = GRADE_POINTS[sub.grade] || 0;
+    totalPoints += points * sub.credits;
+    totalCredits += sub.credits;
+  });
+  return totalCredits === 0 ? 0 : (totalPoints / totalCredits);
+}
+
+function renderSgpa(semId) {
+  const sem = data.semesters.find(s => s.id === semId);
+  const sgpa = calculateSgpa(sem);
+  const el = document.getElementById('sgpa_' + semId);
+  if (el) el.textContent = 'SGPA: ' + sgpa.toFixed(2);
+}
+
+function calculateTotals() {
+  let totalWeightedPoints = 0;
+  let totalCredits = 0;
+  data.semesters.forEach(sem => {
+    sem.subjects.forEach(sub => {
+      const points = GRADE_POINTS[sub.grade] || 0;
+      totalWeightedPoints += points * sub.credits;
+      totalCredits += sub.credits;
+    });
+  });
+  const cgpa = totalCredits === 0 ? 0 : (totalWeightedPoints / totalCredits);
+  document.getElementById('totalCgpa').textContent = cgpa.toFixed(2);
+  document.getElementById('totalCredits').textContent = totalCredits;
+  document.getElementById('totalSemesters').textContent = data.semesters.length;
+}
+
+function render() {
+  const list = document.getElementById('semestersList');
+  if (data.semesters.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🎓</div><p>No semesters added. Click the button below to start.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = data.semesters.map(sem => {
+    const sgpa = calculateSgpa(sem);
+    return `
+      <div class="semester">
+        <div class="sem-header">
+          <div class="sem-title">
+            <input type="text" class="input-field" value="${sem.name}" onchange="data.semesters.find(s=>s.id==='${sem.id}').name=this.value; save()" style="width: 140px; background: transparent; border: none; font-weight: 600; padding: 4px;">
+            <span class="sem-sgpa" id="sgpa_${sem.id}">SGPA: ${sgpa.toFixed(2)}</span>
+          </div>
+          <div class="sem-actions">
+            <button class="btn btn-outline" onclick="addSubject('${sem.id}')">+ Sub</button>
+            <button class="btn btn-danger" onclick="removeSemester('${sem.id}')">🗑</button>
+          </div>
+        </div>
+        <table class="subject-table">
+          <thead>
+            <tr>
+              <th style="width: 50%;">Subject Name</th>
+              <th>Credits</th>
+              <th>Grade</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sem.subjects.map(sub => `
+              <tr>
+                <td><input type="text" class="input-field" placeholder="e.g. Maths" value="${sub.name}" oninput="updateSubject('${sem.id}', '${sub.id}', 'name', this.value)"></td>
+                <td><input type="number" class="input-field" value="${sub.credits}" step="0.5" oninput="updateSubject('${sem.id}', '${sub.id}', 'credits', this.value)"></td>
+                <td>
+                  <select class="input-field" onchange="updateSubject('${sem.id}', '${sub.id}', 'grade', this.value)">
+                    ${Object.keys(GRADE_POINTS).map(g => `<option value="${g}" ${sub.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
+                  </select>
+                </td>
+                <td style="text-align: right;"><button class="btn btn-danger" style="padding: 4px 8px;" onclick="removeSubject('${sem.id}', '${sub.id}')">×</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }).join('');
+}
+
+load();
+render();
+calculateTotals();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

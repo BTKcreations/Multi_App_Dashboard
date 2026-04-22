@@ -7,7 +7,7 @@
     "icon": "pdf",
     "path": "apps/pdf-extractor/index.html",
     "color": "#ef4444",
-    "tags": ["pdf", "text", "extract", "document", "convert"]
+    "tags": ["pdf", "text", "extract", "document"]
   },
   {
     "id": "notes",
@@ -17,7 +17,27 @@
     "icon": "notes",
     "path": "apps/notes/index.html",
     "color": "#f59e0b",
-    "tags": ["notes", "writing", "markdown", "organize", "text"]
+    "tags": ["notes", "writing", "markdown"]
+  },
+  {
+    "id": "cgpa-calculator",
+    "name": "CGPA Calculator",
+    "description": "Calculate semester SGPA and overall CGPA for engineering grades",
+    "category": "Education",
+    "icon": "math",
+    "path": "apps/cgpa-calculator/index.html",
+    "color": "#3b82f6",
+    "tags": ["gpa", "grades", "calculator", "btech"]
+  },
+  {
+    "id": "attendance-tracker",
+    "name": "Attendance Tracker",
+    "description": "Track your class attendance and manage bunk limits safely",
+    "category": "Productivity",
+    "icon": "notes",
+    "path": "apps/attendance-tracker/index.html",
+    "color": "#10b981",
+    "tags": ["attendance", "college", "bunk", "tracker"]
   },
   {
     "id": "math-solver",
@@ -27,7 +47,7 @@
     "icon": "math",
     "path": "apps/math-solver/index.html",
     "color": "#3b82f6",
-    "tags": ["math", "calculator", "algebra", "equation", "solve"]
+    "tags": ["math", "calculator", "solve"]
   },
   {
     "id": "ask-ai",
@@ -37,7 +57,87 @@
     "icon": "ai",
     "path": "apps/ask-ai/index.html",
     "color": "#8b5cf6",
-    "tags": ["ai", "chat", "assistant", "question", "answer"]
+    "tags": ["ai", "chat", "assistant"]
+  },
+  {
+    "id": "resume-builder",
+    "name": "Resume Builder",
+    "description": "Create ATS-friendly technical resumes for placements",
+    "category": "Career",
+    "icon": "pdf",
+    "path": "apps/resume-builder/index.html",
+    "color": "#6366f1",
+    "tags": ["resume", "jobs", "placements", "cv"]
+  },
+  {
+    "id": "placement-tracker",
+    "name": "Placement Tracker",
+    "description": "Manage your job applications and interview pipeline",
+    "category": "Career",
+    "icon": "notes",
+    "path": "apps/placement-tracker/index.html",
+    "color": "#ec4899",
+    "tags": ["placements", "jobs", "tracking", "internship"]
+  },
+  {
+    "id": "logic-simulator",
+    "name": "Logic Simulator",
+    "description": "Design and simulate digital logic circuits (ECE/EEE)",
+    "category": "Engineering",
+    "icon": "ai",
+    "path": "apps/logic-simulator/index.html",
+    "color": "#06b6d4",
+    "tags": ["electronics", "logic", "circuit", "gates"]
+  },
+  {
+    "id": "unit-converter",
+    "name": "Unit Converter",
+    "description": "Advanced engineering unit conversions for all branches",
+    "category": "Engineering",
+    "icon": "math",
+    "path": "apps/unit-converter/index.html",
+    "color": "#f97316",
+    "tags": ["units", "conversion", "engineering", "physics"]
+  },
+  {
+    "id": "matrix-calculator",
+    "name": "Matrix Calculator",
+    "description": "Perform complex matrix operations for Engineering Math",
+    "category": "Engineering",
+    "icon": "math",
+    "path": "apps/matrix-calculator/index.html",
+    "color": "#ef4444",
+    "tags": ["matrix", "math", "linear", "algebra"]
+  },
+  {
+    "id": "algorithm-visualizer",
+    "name": "Algo Visualizer",
+    "description": "Understand DSA algorithms with step-by-step animations",
+    "category": "Education",
+    "icon": "ai",
+    "path": "apps/algorithm-visualizer/index.html",
+    "color": "#8b5cf6",
+    "tags": ["dsa", "algorithms", "sorting", "visualize"]
+  },
+  {
+    "id": "json-formatter",
+    "name": "JSON Formatter",
+    "description": "Beautify and validate JSON data for web development",
+    "category": "Productivity",
+    "icon": "notes",
+    "path": "apps/json-formatter/index.html",
+    "color": "#475569",
+    "tags": ["json", "format", "developer", "tool"]
+  },
+  {
+    "id": "pomodoro",
+    "name": "Study Timer",
+    "description": "Boost your focus with engineering-themed study intervals",
+    "category": "Productivity",
+    "icon": "runner",
+    "path": "apps/pomodoro/index.html",
+    "color": "#ef4444",
+    "tags": ["pomodoro", "study", "timer", "focus"]
   },
   {
     "id": "clash-of-castles",
@@ -47,7 +147,7 @@
     "icon": "castle",
     "path": "apps/clash-of-castles/index.html",
     "color": "#10b981",
-    "tags": ["game", "idle", "castle", "strategy", "build"]
+    "tags": ["game", "idle", "strategy"]
   },
   {
     "id": "tap-dash",
@@ -57,7 +157,7 @@
     "icon": "runner",
     "path": "apps/tap-dash/index.html",
     "color": "#f97316",
-    "tags": ["game", "runner", "tap", "jump", "endless"]
+    "tags": ["game", "runner", "tap"]
   },
   {
     "id": "circle-bounce",
@@ -67,7 +167,7 @@
     "icon": "bounce",
     "path": "apps/circle-bounce/index.html",
     "color": "#ec4899",
-    "tags": ["game", "bounce", "ball", "color", "arcade"]
+    "tags": ["game", "bounce", "ball"]
   },
   {
     "id": "dots-and-boxes",
@@ -77,6 +177,6 @@
     "icon": "dots",
     "path": "apps/dots-and-boxes/index.html",
     "color": "#06b6d4",
-    "tags": ["game", "strategy", "dots", "boxes", "puzzle"]
+    "tags": ["game", "strategy", "dots"]
   }
 ]

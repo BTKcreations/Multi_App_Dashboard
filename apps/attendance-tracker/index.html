@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#10b981;--danger:#ef4444;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s}
+.container{max-width:700px;margin:0 auto}
+.header{text-align:center;margin-bottom:32px}
+.header h1{font-size:1.8rem;font-weight:700;margin-bottom:8px}
+.header p{color:var(--text2);font-size:.9rem}
+
+.target-settings{background:var(--bg2);border:1px solid var(--border);padding:16px 20px;border-radius:var(--r);margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.target-input{display:flex;align-items:center;gap:10px}
+.input-field{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;outline:none;font-family:inherit}
+.input-field:focus{border-color:var(--accent)}
+
+.subject-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:16px;position:relative;transition:transform .2s}
+.subject-card:hover{transform:translateY(-2px)}
+.subject-info{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.subject-name{font-weight:600;font-size:1.1rem;margin-bottom:4px}
+.subject-stats{color:var(--text2);font-size:.85rem}
+
+.progress-container{height:10px;background:var(--bg3);border-radius:100px;overflow:hidden;margin-bottom:12px}
+.progress-bar{height:100%;background:var(--accent);transition:width .4s ease}
+.progress-bar.warning{background:#f59e0b}
+.progress-bar.danger{background:var(--danger)}
+
+.actions{display:flex;gap:12px}
+.btn{flex:1;padding:10px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;font-size:.85rem}
+.btn-present{background:rgba(16,185,129,.15);color:var(--accent);border:1px solid rgba(16,185,129,.3)}
+.btn-present:hover{background:var(--accent);color:#fff}
+.btn-absent{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+.btn-absent:hover{background:var(--danger);color:#fff}
+
+.summary-msg{font-size:.85rem;font-weight:500;margin-top:12px}
+.summary-msg.safe{color:var(--accent)}
+.summary-msg.risk{color:#f59e0b}
+.summary-msg.danger{color:var(--danger)}
+
+.add-btn{width:100%;padding:16px;background:var(--bg2);border:2px dashed var(--border);border-radius:var(--r);color:var(--text2);font-weight:600;cursor:pointer;margin-top:12px;transition:all .2s}
+.add-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+.delete-btn{position:absolute;top:10px;right:10px;background:transparent;border:none;color:var(--text2);cursor:pointer;padding:5px;font-size:1.1rem}
+.delete-btn:hover{color:var(--danger)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>📝 Attendance Tracker</h1>
+    <p>Manage your presence and safety limits</p>
+  </div>
+
+  <div class="target-settings">
+    <div style="font-size: .9rem; font-weight: 500;">Global Attendance Target</div>
+    <div class="target-input">
+      <input type="number" id="targetInput" class="input-field" value="75" min="1" max="100" style="width: 70px;" onchange="updateTarget(this.value)">
+      <span style="font-weight: 600;">%</span>
+    </div>
+  </div>
+
+  <div id="subjectList"></div>
+
+  <button class="add-btn" onclick="addSubject()">+ Add New Subject</button>
+</div>
+
+<script>
+const STORAGE_KEY = 'appdash-attendance-data';
+let target = 75;
+let subjects = [];
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) {
+      subjects = saved.subjects || [];
+      target = saved.target || 75;
+      document.getElementById('targetInput').value = target;
+    }
+  } catch {}
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ subjects, target }));
+  render();
+}
+
+function updateTarget(val) {
+  target = parseInt(val) || 75;
+  save();
+}
+
+function addSubject() {
+  const name = prompt('Enter Subject Name:');
+  if (!name) return;
+  subjects.push({
+    id: Date.now(),
+    name: name,
+    present: 0,
+    total: 0
+  });
+  save();
+}
+
+function deleteSubject(id) {
+  if (confirm('Delete this subject?')) {
+    subjects = subjects.filter(s => s.id !== id);
+    save();
+  }
+}
+
+function updateAttendance(id, isPresent) {
+  const sub = subjects.find(s => s.id === id);
+  if (isPresent) sub.present++;
+  sub.total++;
+  save();
+}
+
+function calculateStatus(present, total) {
+  const current = total === 0 ? 0 : (present / total) * 100;
+  let msg = '';
+  let type = 'safe';
+
+  if (current < target) {
+    // Need to attend more
+    const needed = Math.ceil((target * total - 100 * present) / (100 - target));
+    msg = `⚠️ Attend next ${needed} classes to reach ${target}%`;
+    type = 'danger';
+  } else {
+    // Can skip
+    const canSkip = Math.floor((100 * present - target * total) / target);
+    msg = canSkip > 0 ? `✅ You can skip next ${canSkip} classes` : `✅ You are just at ${target}%. Don't miss the next class!`;
+    type = canSkip > 0 ? 'safe' : 'risk';
+  }
+  return { current, msg, type };
+}
+
+function render() {
+  const list = document.getElementById('subjectList');
+  list.innerHTML = subjects.map(sub => {
+    const { current, msg, type } = calculateStatus(sub.present, sub.total);
+    const progressClass = current < target ? 'danger' : (current < target + 5 ? 'warning' : '');
+    
+    return `
+      <div class="subject-card">
+        <button class="delete-btn" onclick="deleteSubject(${sub.id})">×</button>
+        <div class="subject-info">
+          <div>
+            <div class="subject-name">${sub.name}</div>
+            <div class="subject-stats">${sub.present} / ${sub.total} attended</div>
+          </div>
+          <div style="text-align: right">
+            <div style="font-size: 1.4rem; font-weight: 700; color: ${current < target ? 'var(--danger)' : 'var(--accent)'}">${current.toFixed(1)}%</div>
+            <div style="font-size: .7rem; color: var(--text2); text-transform: uppercase">Current</div>
+          </div>
+        </div>
+        <div class="progress-container">
+          <div class="progress-bar ${progressClass}" style="width: ${Math.min(current, 100)}%"></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-present" onclick="updateAttendance(${sub.id}, true)">Present</button>
+          <button class="btn btn-absent" onclick="updateAttendance(${sub.id}, false)">Absent</button>
+        </div>
+        <div class="summary-msg ${type}">${msg}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+load();
+render();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

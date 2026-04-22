@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coding Cheat Sheets</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#8b5cf6;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s}
+.container{max-width:1000px;margin:0 auto}
+.header{text-align:center;margin-bottom:32px}
+.header h1{font-size:1.8rem;font-weight:700;margin-bottom:8px}
+
+.tab-nav{display:flex;gap:8px;margin-bottom:32px;overflow-x:auto;padding-bottom:8px;justify-content:center}
+.tab-btn{padding:10px 20px;border-radius:100px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s;font-size:.85rem}
+.tab-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(450px,1fr));gap:24px}
+.sheet-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:24px;overflow:hidden}
+.sheet-title{font-size:1.1rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.sheet-title svg{width:20px;height:20px;color:var(--accent)}
+
+.code-block{background:var(--bg3);padding:16px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.85rem;margin-bottom:16px;position:relative;border:1px solid var(--border-light);overflow-x:auto}
+.code-label{font-size:.7rem;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.code-content{color:var(--text);line-height:1.5;white-space:pre}
+
+.copy-btn{position:absolute;top:10px;right:10px;padding:4px 8px;font-size:.7rem;background:var(--bg2);border:1px solid var(--border);border-radius:4px;color:var(--text2);cursor:pointer}
+.copy-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+.complexity{display:flex;gap:12px;margin-top:12px;font-size:.75rem}
+.complexity span{display:flex;align-items:center;gap:4px}
+.complexity .label{color:var(--text2)}
+.complexity .val{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>📚 Coding Cheat Sheets</h1>
+    <p style="color:var(--text2); font-size:.9rem">Quick reference for common algorithms and syntax</p>
+  </div>
+
+  <div class="tab-nav" id="tabNav">
+    <button class="tab-btn active" onclick="setTab('dsa')">DSA Algorithms</button>
+    <button class="tab-btn" onclick="setTab('python')">Python 3</button>
+    <button class="tab-btn" onclick="setTab('java')">Java Basics</button>
+    <button class="tab-btn" onclick="setTab('sql')">SQL Queries</button>
+  </div>
+
+  <div id="sheetGrid" class="sheet-grid"></div>
+</div>
+
+<script>
+const DATA = {
+  dsa: [
+    {
+      title: 'Binary Search',
+      desc: 'Find index of target in sorted array',
+      code: 'int binarySearch(int[] arr, int target) {\n  int low = 0, high = arr.length - 1;\n  while (low <= high) {\n    int mid = low + (high - low) / 2;\n    if (arr[mid] == target) return mid;\n    if (arr[mid] < target) low = mid + 1;\n    else high = mid - 1;\n  }\n  return -1;\n}',
+      complexity: { time: 'O(log n)', space: 'O(1)' }
+    },
+    {
+      title: 'Bubble Sort',
+      desc: 'Simple comparison-based sorting',
+      code: 'void bubbleSort(int[] arr) {\n  for (int i = 0; i < n-1; i++)\n    for (int j = 0; j < n-i-1; j++)\n      if (arr[j] > arr[j+1]) {\n        // swap arr[j] and arr[j+1]\n      }\n}',
+      complexity: { time: 'O(n²)', space: 'O(1)' }
+    }
+  ],
+  python: [
+    {
+      title: 'List Comprehensions',
+      desc: 'Shorthand for creating lists',
+      code: '# Create squares of even numbers\nsquares = [x**2 for x in range(10) if x % 2 == 0]\n\n# Nested loops\ncoords = [(x, y) for x in [1,2,3] for y in [3,1,4] if x != y]',
+      complexity: null
+    },
+    {
+      title: 'Dictionary Basics',
+      desc: 'Common dict operations',
+      code: 'd = {"name": "Alice", "age": 25}\n\n# Get with default\nval = d.get("city", "Unknown")\n\n# Iteration\nfor k, v in d.items():\n    print(f"{k}: {v}")',
+      complexity: null
+    }
+  ],
+  java: [
+    {
+      title: 'ArrayList Operations',
+      desc: 'Common List methods',
+      code: 'List<String> list = new ArrayList<>();\nlist.add("Apple");\nlist.size();\nlist.get(0);\nlist.remove(0);\nCollections.sort(list);',
+      complexity: null
+    },
+    {
+      title: 'Exception Handling',
+      desc: 'Try-catch blocks',
+      code: 'try {\n  int result = 10 / 0;\n} catch (ArithmeticException e) {\n  System.out.println("Error: " + e.getMessage());\n} finally {\n  System.out.println("Always runs");\n}',
+      complexity: null
+    }
+  ],
+  sql: [
+    {
+      title: 'Basic SELECT',
+      desc: 'Querying data',
+      code: 'SELECT column1, column2 \nFROM table_name\nWHERE condition\nORDER BY column1 DESC\nLIMIT 10;',
+      complexity: null
+    },
+    {
+      title: 'JOINS',
+      desc: 'Combine rows from tables',
+      code: 'SELECT Orders.OrderID, Customers.Name\nFROM Orders\nINNER JOIN Customers ON Orders.CustomerID = Customers.ID;\n\n-- LEFT JOIN includes all from left table',
+      complexity: null
+    }
+  ]
+};
+
+let currentTab = 'dsa';
+
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('onclick').includes(tab)));
+  render();
+}
+
+function copy(text) {
+  navigator.clipboard.writeText(text);
+  alert('Copied to clipboard!');
+}
+
+function render() {
+  const grid = document.getElementById('sheetGrid');
+  const items = DATA[currentTab];
+  
+  grid.innerHTML = items.map(item => `
+    <div class="sheet-card">
+      <div class="sheet-title">${item.title}</div>
+      <p style="font-size: .8rem; color: var(--text2); margin-bottom: 12px">${item.desc}</p>
+      <div class="code-block">
+        <button class="copy-btn" onclick="copy(\`${item.code.replace(/`/g, '\\`')}\`)">Copy</button>
+        <div class="code-content">${item.code}</div>
+      </div>
+      ${item.complexity ? `
+        <div class="complexity">
+          <span><span class="label">Time:</span> <span class="val">${item.complexity.time}</span></span>
+          <span><span class="label">Space:</span> <span class="val">${item.complexity.space}</span></span>
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+render();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

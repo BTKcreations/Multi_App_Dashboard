@@ -19,7 +19,6 @@
   "bugs": {
     "url": "https://github.com/BTKcreations/Multi_App_Dashboard/issues"
   },
-  "homepage": "https://github.com/BTKcreations/Multi_App_Dashboard#readme",
   "devDependencies": {
     "gh-pages": "^6.3.0"
   }

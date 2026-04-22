@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matrix Calculator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#ef4444;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s}
+.container{max-width:800px;margin:0 auto}
+.header{text-align:center;margin-bottom:32px}
+.header h1{font-size:1.8rem;font-weight:700;margin-bottom:8px}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:24px}
+
+.matrix-controls{display:flex;gap:12px;margin-bottom:20px;align-items:center}
+.btn{padding:8px 16px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;font-size:.85rem}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2)}
+
+.matrix-grid{display:inline-grid;gap:8px;padding:12px;background:var(--bg3);border:2px solid var(--border);border-radius:8px;position:relative}
+.matrix-grid::before, .matrix-grid::after{content:'';position:absolute;width:10px;height:100%;border:2px solid var(--text2);top:0}
+.matrix-grid::before{left:0;border-right:none}
+.matrix-grid::after{right:0;border-left:none}
+
+.matrix-input{width:60px;height:50px;background:var(--bg2);border:1px solid var(--border);color:var(--text);text-align:center;font-size:1.1rem;font-weight:600;border-radius:6px;outline:none}
+.matrix-input:focus{border-color:var(--accent);box-shadow:0 0 10px rgba(239,68,68,0.2)}
+
+.results{margin-top:32px}
+.res-item{padding:16px;background:var(--bg3);border-radius:8px;margin-bottom:12px;border-left:4px solid var(--accent)}
+.res-label{font-size:.7rem;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.res-val{font-size:1.1rem;font-weight:700;color:var(--text)}
+
+.res-matrix{display:inline-grid;gap:6px;margin-top:8px}
+.res-cell{width:50px;height:40px;background:var(--bg2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:.9rem;font-weight:600}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🧮 Matrix Calculator</h1>
+    <p style="color:var(--text2); font-size:.9rem">Determinants, Inverses, and Transposes (Engineering Math)</p>
+  </div>
+
+  <div class="card">
+    <div class="matrix-controls">
+      <span style="font-size: .9rem; font-weight: 500;">Size:</span>
+      <button class="btn btn-outline" id="btn2" onclick="setSize(2)">2 × 2</button>
+      <button class="btn btn-outline active" id="btn3" onclick="setSize(3)" style="border-color:var(--accent); color:var(--accent)">3 × 3</button>
+      <div style="flex:1"></div>
+      <button class="btn btn-primary" onclick="calculate()">Calculate All</button>
+    </div>
+
+    <div style="text-align:center">
+      <div id="matrixInput" class="matrix-grid"></div>
+    </div>
+  </div>
+
+  <div id="results" class="results"></div>
+</div>
+
+<script>
+let size = 3;
+
+function setSize(s) {
+  size = s;
+  document.getElementById('btn2').style = '';
+  document.getElementById('btn3').style = '';
+  document.getElementById('btn' + s).style = 'border-color:var(--accent); color:var(--accent)';
+  renderInputs();
+}
+
+function renderInputs() {
+  const grid = document.getElementById('matrixInput');
+  grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  let html = '';
+  for (let i = 0; i < size * size; i++) {
+    html += `<input type="number" class="matrix-input" value="0" id="m${i}">`;
+  }
+  grid.innerHTML = html;
+}
+
+function getMatrix() {
+  const m = [];
+  for (let i = 0; i < size; i++) {
+    const row = [];
+    for (let j = 0; j < size; j++) {
+      row.push(parseFloat(document.getElementById(`m${i * size + j}`).value) || 0);
+    }
+    m.push(row);
+  }
+  return m;
+}
+
+function calculate() {
+  const m = getMatrix();
+  const det = calculateDet(m);
+  const trans = transpose(m);
+  
+  let html = `
+    <div class="res-item">
+      <div class="res-label">Determinant</div>
+      <div class="res-val">|A| = ${det}</div>
+    </div>
+    <div class="res-item">
+      <div class="res-label">Transpose</div>
+      <div class="res-matrix" style="grid-template-columns: repeat(${size}, 1fr)">
+        ${trans.flat().map(v => `<div class="res-cell">${v}</div>`).join('')}
+      </div>
+    </div>
+  `;
+
+  if (det !== 0) {
+    const inv = inverse(m);
+    if (inv) {
+      html += `
+        <div class="res-item">
+          <div class="res-label">Inverse (A⁻¹)</div>
+          <div class="res-matrix" style="grid-template-columns: repeat(${size}, 1fr)">
+            ${inv.flat().map(v => `<div class="res-cell" style="width: 70px">${v.toFixed(3).replace(/\.?0+$/, '')}</div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+  } else {
+    html += `<div class="res-item" style="border-color:#94a3b8"><div class="res-label">Inverse</div><div class="res-val" style="color:var(--text2)">Inverse does not exist (Singular Matrix)</div></div>`;
+  }
+
+  document.getElementById('results').innerHTML = html;
+}
+
+function calculateDet(m) {
+  if (size === 2) return m[0][0] * m[1][1] - m[0][1] * m[1][0];
+  if (size === 3) {
+    return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+           m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+           m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  }
+}
+
+function transpose(m) {
+  const res = [];
+  for (let j = 0; j < size; j++) {
+    const row = [];
+    for (let i = 0; i < size; i++) row.push(m[i][j]);
+    res.push(row);
+  }
+  return res;
+}
+
+function inverse(m) {
+  const det = calculateDet(m);
+  if (det === 0) return null;
+
+  if (size === 2) {
+    return [
+      [m[1][1] / det, -m[0][1] / det],
+      [-m[1][0] / det, m[0][0] / det]
+    ];
+  }
+  
+  if (size === 3) {
+    const adj = [];
+    for (let i = 0; i < 3; i++) {
+      const row = [];
+      for (let j = 0; j < 3; j++) {
+        const sub = [];
+        for (let r = 0; r < 3; r++) {
+          if (r === i) continue;
+          const subRow = [];
+          for (let c = 0; c < 3; c++) {
+            if (c === j) continue;
+            subRow.push(m[r][c]);
+          }
+          sub.push(subRow);
+        }
+        const sign = (i + j) % 2 === 0 ? 1 : -1;
+        row.push(sign * (sub[0][0] * sub[1][1] - sub[0][1] * sub[1][0]));
+      }
+      adj.push(row);
+    }
+    // Adjoint is transpose of cofactor matrix
+    const res = transpose(adj);
+    return res.map(row => row.map(v => v / det));
+  }
+}
+
+setSize(3);
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

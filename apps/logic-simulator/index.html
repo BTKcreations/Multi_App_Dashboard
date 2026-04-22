@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logic Gate Simulator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#06b6d4;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s}
+.container{max-width:900px;margin:0 auto}
+.header{text-align:center;margin-bottom:32px}
+.header h1{font-size:1.8rem;font-weight:700;margin-bottom:8px}
+
+.sim-area{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:40px;position:relative;overflow:hidden;min-height:400px;display:flex;align-items:center;justify-content:center;gap:60px}
+
+.gate-component{display:flex;flex-direction:column;align-items:center;gap:12px}
+.inputs{display:flex;flex-direction:column;gap:20px}
+.input-node{width:40px;height:40px;border-radius:8px;background:var(--bg3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;transition:all .2s}
+.input-node.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 0 15px var(--accent)}
+
+.gate-body{width:100px;height:80px;background:var(--bg3);border:2px solid var(--border);border-radius:12px 40px 40px 12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;position:relative;transition:all .3s}
+.gate-body.active{border-color:var(--accent);color:var(--accent);box-shadow:0 0 20px rgba(6,182,212,0.2)}
+.gate-body::before, .gate-body::after{content:'';position:absolute;width:20px;height:2px;background:var(--border);left:-20px}
+.gate-body::before{top:25px}
+.gate-body::after{bottom:25px}
+.gate-body.not::after{display:none}
+.gate-body.not::before{top:50%;transform:translateY(-50%)}
+.gate-body.not{border-radius:12px 50px 50px 12px}
+.gate-body.not::shadow{content:'';position:absolute;right:-10px;top:50%;transform:translateY(-50%);width:10px;height:10px;border-radius:50%;border:2px solid var(--border);background:var(--bg3)}
+
+.output-node{width:50px;height:50px;border-radius:50%;background:var(--bg3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.2rem;transition:all .3s}
+.output-node.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 0 30px var(--accent)}
+
+.controls{display:flex;gap:12px;margin-top:32px;justify-content:center}
+.btn{padding:10px 24px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s}
+.btn-tab{background:var(--bg2);border:1px solid var(--border);color:var(--text2)}
+.btn-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.connection{position:absolute;height:2px;background:var(--border);transition:background .2s}
+.connection.on{background:var(--accent)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>⚙️ Logic Gate Simulator</h1>
+    <p style="color:var(--text2); font-size:.9rem">Interactive digital logic testing (ECE/EEE)</p>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-tab active" onclick="setGate('AND')">AND</button>
+    <button class="btn btn-tab" onclick="setGate('OR')">OR</button>
+    <button class="btn btn-tab" onclick="setGate('NOT')">NOT</button>
+    <button class="btn btn-tab" onclick="setGate('NAND')">NAND</button>
+    <button class="btn btn-tab" onclick="setGate('NOR')">NOR</button>
+    <button class="btn btn-tab" onclick="setGate('XOR')">XOR</button>
+  </div>
+
+  <div class="sim-area">
+    <div class="inputs" id="inputContainer">
+      <div class="input-node" id="in1" onclick="toggleInput('in1')">0</div>
+      <div class="input-node" id="in2" onclick="toggleInput('in2')">0</div>
+    </div>
+
+    <div class="gate-component">
+      <div class="gate-body" id="gateBody">AND</div>
+    </div>
+
+    <div class="output-node" id="outNode">OFF</div>
+  </div>
+
+  <div style="margin-top: 32px; padding: 24px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r);">
+    <h3 style="margin-bottom:12px; font-size:.95rem">Truth Table</h3>
+    <table style="width:100%; border-collapse: collapse; font-size: .85rem">
+      <thead>
+        <tr style="border-bottom: 1px solid var(--border); color: var(--text2)">
+          <th style="padding: 8px; text-align: left">Input A</th>
+          <th style="padding: 8px; text-align: left">Input B</th>
+          <th style="padding: 8px; text-align: left">Output</th>
+        </tr>
+      </thead>
+      <tbody id="truthTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let currentGate = 'AND';
+let state = { in1: false, in2: false };
+
+function toggleInput(id) {
+  state[id] = !state[id];
+  document.getElementById(id).classList.toggle('on', state[id]);
+  document.getElementById(id).textContent = state[id] ? '1' : '0';
+  calculate();
+}
+
+function setGate(gate) {
+  currentGate = gate;
+  document.querySelectorAll('.btn-tab').forEach(b => b.classList.toggle('active', b.textContent === gate));
+  const body = document.getElementById('gateBody');
+  body.textContent = gate;
+  body.className = 'gate-body ' + (gate === 'NOT' ? 'not' : '');
+  
+  const in2 = document.getElementById('in2');
+  in2.style.display = gate === 'NOT' ? 'none' : 'flex';
+  
+  calculate();
+  renderTruthTable();
+}
+
+function calculate() {
+  const a = state.in1;
+  const b = state.in2;
+  let out = false;
+
+  switch(currentGate) {
+    case 'AND': out = a && b; break;
+    case 'OR': out = a || b; break;
+    case 'NOT': out = !a; break;
+    case 'NAND': out = !(a && b); break;
+    case 'NOR': out = !(a || b); break;
+    case 'XOR': out = a !== b; break;
+  }
+
+  const outNode = document.getElementById('outNode');
+  outNode.classList.toggle('on', out);
+  outNode.textContent = out ? 'ON' : 'OFF';
+  document.getElementById('gateBody').classList.toggle('active', out);
+}
+
+function renderTruthTable() {
+  const table = document.getElementById('truthTable');
+  let html = '';
+  const inputs = currentGate === 'NOT' ? [[false], [true]] : [[false,false], [false,true], [true,false], [true,true]];
+  
+  inputs.forEach(inp => {
+    const a = inp[0];
+    const b = inp[1];
+    let out = false;
+    switch(currentGate) {
+      case 'AND': out = a && b; break;
+      case 'OR': out = a || b; break;
+      case 'NOT': out = !a; break;
+      case 'NAND': out = !(a && b); break;
+      case 'NOR': out = !(a || b); break;
+      case 'XOR': out = a !== b; break;
+    }
+    html += `
+      <tr style="border-bottom: 1px solid var(--border-light)">
+        <td style="padding: 8px">${a?1:0}</td>
+        <td style="padding: 8px">${currentGate==='NOT'?'-':(b?1:0)}</td>
+        <td style="padding: 8px; font-weight:700; color:var(--accent)">${out?1:0}</td>
+      </tr>
+    `;
+  });
+  table.innerHTML = html;
+}
+
+setGate('AND');
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>
