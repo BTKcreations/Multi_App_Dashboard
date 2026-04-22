@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algorithm Visualizer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#8b5cf6;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s}
+.container{max-width:900px;margin:0 auto}
+.header{text-align:center;margin-bottom:32px}
+.header h1{font-size:1.8rem;font-weight:700;margin-bottom:8px}
+
+.sim-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:40px;margin-bottom:24px;position:relative}
+.visual-area{height:300px;display:flex;align-items:flex-end;gap:4px;justify-content:center}
+.bar{flex:1;background:var(--bg3);border-radius:4px 4px 0 0;transition:height 0.2s, background 0.2s;max-width:30px;position:relative}
+.bar.comparing{background:#3b82f6}
+.bar.swapping{background:#ef4444}
+.bar.sorted{background:#10b981}
+
+.controls{display:flex;gap:12px;justify-content:center;margin-bottom:24px;flex-wrap:wrap}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;font-size:.85rem}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.stats{display:flex;justify-content:center;gap:32px;font-size:.9rem;color:var(--text2)}
+.stat-val{font-weight:700;color:var(--text)}
+
+.desc-box{padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);font-size:.9rem;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>✨ Algo Visualizer</h1>
+    <p style="color:var(--text2); font-size:.9rem">Visualize sorting algorithms step-by-step</p>
+  </div>
+
+  <div class="controls">
+    <select id="algoSelect" class="btn btn-outline" style="background:var(--bg2)">
+      <option value="bubble">Bubble Sort</option>
+      <option value="selection">Selection Sort</option>
+      <option value="insertion">Insertion Sort</option>
+    </select>
+    <button class="btn btn-outline" id="resetBtn" onclick="reset()">Reset Array</button>
+    <button class="btn btn-primary" id="startBtn" onclick="startSort()">Start Visualization</button>
+  </div>
+
+  <div class="sim-box">
+    <div id="visualArea" class="visual-area"></div>
+  </div>
+
+  <div class="stats">
+    <div>Comparisons: <span class="stat-val" id="compCount">0</span></div>
+    <div>Swaps/Moves: <span class="stat-val" id="swapCount">0</span></div>
+    <div>Time Complexity: <span class="stat-val" id="timeComp">O(n²)</span></div>
+  </div>
+
+  <div style="margin-top:32px" class="desc-box" id="algoDesc">
+    Bubble Sort repeatedly steps through the list, compares adjacent elements and swaps them if they are in the wrong order.
+  </div>
+</div>
+
+<script>
+let array = [];
+let comparisons = 0;
+let swaps = 0;
+let isSorting = false;
+const ARRAY_SIZE = 25;
+const SPEED = 50;
+
+function reset() {
+  if (isSorting) return;
+  array = [];
+  comparisons = 0;
+  swaps = 0;
+  updateStats();
+  for (let i = 0; i < ARRAY_SIZE; i++) {
+    array.push(Math.floor(Math.random() * 90) + 10);
+  }
+  render();
+}
+
+function updateStats() {
+  document.getElementById('compCount').textContent = comparisons;
+  document.getElementById('swapCount').textContent = swaps;
+}
+
+function render(highlights = {}) {
+  const area = document.getElementById('visualArea');
+  area.innerHTML = array.map((val, idx) => {
+    let cls = '';
+    if (highlights.comparing?.includes(idx)) cls = 'comparing';
+    if (highlights.swapping?.includes(idx)) cls = 'swapping';
+    if (highlights.sorted?.includes(idx)) cls = 'sorted';
+    return `<div class="bar ${cls}" style="height: ${val}%"></div>`;
+  }).join('');
+}
+
+async function startSort() {
+  if (isSorting) return;
+  isSorting = true;
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('resetBtn').disabled = true;
+  
+  const algo = document.getElementById('algoSelect').value;
+  if (algo === 'bubble') await bubbleSort();
+  else if (algo === 'selection') await selectionSort();
+  else if (algo === 'insertion') await insertionSort();
+  
+  isSorting = false;
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('resetBtn').disabled = false;
+  render({ sorted: Array.from({length: ARRAY_SIZE}, (_,i)=>i) });
+}
+
+const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+async function bubbleSort() {
+  for (let i = 0; i < array.length; i++) {
+    for (let j = 0; j < array.length - i - 1; j++) {
+      comparisons++;
+      updateStats();
+      render({ comparing: [j, j + 1] });
+      await sleep(SPEED);
+      if (array[j] > array[j + 1]) {
+        swaps++;
+        updateStats();
+        [array[j], array[j + 1]] = [array[j + 1], array[j]];
+        render({ swapping: [j, j + 1] });
+        await sleep(SPEED);
+      }
+    }
+  }
+}
+
+async function selectionSort() {
+  for (let i = 0; i < array.length; i++) {
+    let minIdx = i;
+    for (let j = i + 1; j < array.length; j++) {
+      comparisons++;
+      updateStats();
+      render({ comparing: [j, minIdx], sorted: Array.from({length:i}, (_,k)=>k) });
+      await sleep(SPEED);
+      if (array[j] < array[minIdx]) minIdx = j;
+    }
+    if (minIdx !== i) {
+      swaps++;
+      updateStats();
+      [array[i], array[minIdx]] = [array[minIdx], array[i]];
+      render({ swapping: [i, minIdx], sorted: Array.from({length:i}, (_,k)=>k) });
+      await sleep(SPEED);
+    }
+  }
+}
+
+async function insertionSort() {
+  for (let i = 1; i < array.length; i++) {
+    let key = array[i];
+    let j = i - 1;
+    render({ comparing: [i], sorted: Array.from({length:i}, (_,k)=>k) });
+    await sleep(SPEED);
+    while (j >= 0 && array[j] > key) {
+      comparisons++;
+      swaps++;
+      updateStats();
+      array[j + 1] = array[j];
+      render({ swapping: [j, j+1], sorted: Array.from({length:i}, (_,k)=>k) });
+      await sleep(SPEED);
+      j = j - 1;
+    }
+    array[j + 1] = key;
+  }
+}
+
+document.getElementById('algoSelect').onchange = (e) => {
+  const descs = {
+    bubble: "Bubble Sort repeatedly steps through the list, compares adjacent elements and swaps them if they are in the wrong order.",
+    selection: "Selection Sort divides the list into a sorted and unsorted part. It repeatedly selects the smallest element from the unsorted part and moves it to the sorted part.",
+    insertion: "Insertion Sort builds the final sorted array one item at a time. It takes each element and 'inserts' it into its correct position among the already sorted elements."
+  };
+  const comps = { bubble: 'O(n²)', selection: 'O(n²)', insertion: 'O(n²)' };
+  document.getElementById('algoDesc').textContent = descs[e.target.value];
+  document.getElementById('timeComp').textContent = comps[e.target.value];
+  reset();
+};
+
+reset();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Formatter</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#64748b;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px;transition:all .3s}
+.container{max-width:1100px;margin:0 auto;height:calc(100vh - 48px);display:flex;flex-direction:column}
+.header{text-align:center;margin-bottom:24px}
+.header h1{font-size:1.6rem;font-weight:700;margin-bottom:4px}
+
+.editor-layout{flex:1;display:flex;gap:20px;min-height:0}
+.editor-pane{flex:1;display:flex;flex-direction:column}
+.pane-header{padding:8px 16px;background:var(--bg2);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;font-size:.75rem;font-weight:600;color:var(--text2);display:flex;justify-content:space-between;align-items:center}
+
+textarea, .output-pre{flex:1;width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:16px;font-family:'JetBrains Mono',monospace;font-size:.85rem;line-height:1.6;outline:none;border-radius:0 0 8px 8px;resize:none}
+.output-pre{overflow:auto;white-space:pre;background:var(--bg3)}
+
+.controls{display:flex;gap:12px;margin:16px 0;justify-content:center}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;font-size:.85rem}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2)}
+
+.status{font-size:.8rem;padding:4px 12px;border-radius:4px}
+.status.valid{color:#10b981;background:rgba(16,185,129,0.1)}
+.status.invalid{color:#ef4444;background:rgba(239,68,68,0.1)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🔧 JSON Formatter</h1>
+    <p style="color:var(--text2); font-size:.9rem">Beautify, minify, and validate JSON data</p>
+  </div>
+
+  <div class="editor-layout">
+    <div class="editor-pane">
+      <div class="pane-header">
+        <span>INPUT</span>
+        <button class="btn" style="padding:2px 8px; font-size:.6rem" onclick="clearInput()">Clear</button>
+      </div>
+      <textarea id="input" placeholder='Paste your JSON here...' oninput="process()"></textarea>
+    </div>
+
+    <div class="editor-pane">
+      <div class="pane-header">
+        <span>OUTPUT</span>
+        <span id="status" class="status">Waiting...</span>
+      </div>
+      <div id="output" class="output-pre"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" onclick="format(2)">Beautify (2 Spaces)</button>
+    <button class="btn btn-primary" onclick="format(4)">Beautify (4 Spaces)</button>
+    <button class="btn btn-outline" onclick="minify()">Minify</button>
+    <button class="btn btn-outline" onclick="copy()">Copy Output</button>
+  </div>
+</div>
+
+<script>
+const inputEl = document.getElementById('input');
+const outputEl = document.getElementById('output');
+const statusEl = document.getElementById('status');
+
+function process() {
+  const val = inputEl.value.trim();
+  if (!val) {
+    outputEl.textContent = '';
+    statusEl.textContent = 'Waiting...';
+    statusEl.className = 'status';
+    return;
+  }
+
+  try {
+    const parsed = JSON.parse(val);
+    statusEl.textContent = 'Valid JSON';
+    statusEl.className = 'status valid';
+    return parsed;
+  } catch (e) {
+    statusEl.textContent = 'Invalid JSON: ' + e.message;
+    statusEl.className = 'status invalid';
+    outputEl.textContent = 'Error: ' + e.message;
+    return null;
+  }
+}
+
+function format(spaces) {
+  const parsed = process();
+  if (parsed) {
+    outputEl.textContent = JSON.stringify(parsed, null, spaces);
+  }
+}
+
+function minify() {
+  const parsed = process();
+  if (parsed) {
+    outputEl.textContent = JSON.stringify(parsed);
+  }
+}
+
+function clearInput() {
+  inputEl.value = '';
+  process();
+}
+
+function copy() {
+  const text = outputEl.textContent;
+  if (text) {
+    navigator.clipboard.writeText(text);
+    alert('Copied to clipboard!');
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>
