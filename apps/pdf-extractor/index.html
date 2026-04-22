@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Extractor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#6366f1;--border:#1e2d4a;--radius:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--accent:#6366f1;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px;transition:all .3s}
+h1{font-size:1.5rem;font-weight:700;margin-bottom:4px;text-align:center}
+.subtitle{color:var(--text2);font-size:.85rem;margin-bottom:24px;text-align:center}
+.drop-zone{width:100%;max-width:640px;border:2px dashed var(--border);border-radius:var(--radius);padding:48px 24px;text-align:center;cursor:pointer;transition:all .3s;background:var(--bg2)}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--accent);background:rgba(99,102,241,.06)}
+.drop-zone-icon{font-size:2.5rem;margin-bottom:12px}
+.drop-zone-text{font-size:.9rem;color:var(--text2);margin-bottom:8px}
+.drop-zone-sub{font-size:.75rem;color:var(--text2);opacity:.7}
+input[type=file]{display:none}
+.result-area{width:100%;max-width:640px;margin-top:20px;display:none}
+.result-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.result-header h2{font-size:1rem;font-weight:600}
+.btn-group{display:flex;gap:8px}
+.btn{padding:7px 16px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-size:.8rem;font-family:inherit;cursor:pointer;transition:all .3s;font-weight:500}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{opacity:.9}
+.text-output{width:100%;min-height:300px;max-height:60vh;overflow-y:auto;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-size:.85rem;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.page-nav{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.page-nav button{padding:6px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-size:.8rem;cursor:pointer;font-family:inherit;transition:all .3s}
+.page-nav button:hover{border-color:var(--accent)}
+.page-nav button:disabled{opacity:.4;cursor:default}
+.page-info{font-size:.8rem;color:var(--text2)}
+.status{margin-top:12px;font-size:.8rem;color:var(--text2);text-align:center}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 24px;border-radius:100px;font-size:.82rem;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<h1>📄 PDF Extractor</h1>
+<p class="subtitle">Extract text from any PDF file — free &amp; private</p>
+
+<div class="drop-zone" id="dropZone">
+  <div class="drop-zone-icon">📂</div>
+  <div class="drop-zone-text">Drag & drop your PDF here</div>
+  <div class="drop-zone-sub">or click to browse files</div>
+</div>
+<input type="file" id="fileInput" accept=".pdf">
+
+<div class="result-area" id="resultArea">
+  <div class="result-header">
+    <h2 id="fileName">Extracted Text</h2>
+    <div class="btn-group">
+      <button class="btn" onclick="copyText()">📋 Copy</button>
+      <button class="btn btn-primary" onclick="downloadText()">⬇ Download</button>
+    </div>
+  </div>
+  <div class="page-nav" id="pageNav">
+    <button onclick="changePage(-1)" id="prevBtn">◀ Prev</button>
+    <span class="page-info" id="pageInfo">Page 1 / 1</span>
+    <button onclick="changePage(1)" id="nextBtn">Next ▶</button>
+  </div>
+  <div class="text-output" id="textOutput"></div>
+</div>
+
+<div class="status" id="status"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let pages = [];
+let currentPage = 0;
+let allText = '';
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const resultArea = document.getElementById('resultArea');
+const textOutput = document.getElementById('textOutput');
+const status = document.getElementById('status');
+const pageInfo = document.getElementById('pageInfo');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const fileName = document.getElementById('fileName');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); if(e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', (e) => { if(e.target.files[0]) processFile(e.target.files[0]); });
+
+async function processFile(file) {
+  if (file.type !== 'application/pdf') { showToast('Please select a PDF file'); return; }
+  fileName.textContent = file.name;
+  status.textContent = 'Processing...';
+  pages = []; currentPage = 0;
+
+  try {
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      const text = content.items.map(item => item.str).join(' ');
+      pages.push(text);
+      status.textContent = `Extracting page ${i} of ${pdf.numPages}...`;
+    }
+    allText = pages.join('\n\n--- Page Break ---\n\n');
+    showPage(0);
+    resultArea.style.display = 'block';
+    dropZone.style.display = 'none';
+    status.textContent = `✅ Extracted ${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''} successfully`;
+  } catch (err) {
+    status.textContent = '❌ Error: ' + err.message;
+  }
+}
+
+function showPage(idx) {
+  currentPage = idx;
+  textOutput.textContent = pages[idx] || '(No text found on this page)';
+  pageInfo.textContent = `Page ${idx + 1} / ${pages.length}`;
+  prevBtn.disabled = idx === 0;
+  nextBtn.disabled = idx === pages.length - 1;
+}
+
+function changePage(dir) {
+  const next = currentPage + dir;
+  if (next >= 0 && next < pages.length) showPage(next);
+}
+
+function copyText() {
+  navigator.clipboard.writeText(allText).then(() => showToast('Copied to clipboard!'));
+}
+
+function downloadText() {
+  const blob = new Blob([allText], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (fileName.textContent || 'extracted') + '.txt';
+  a.click(); URL.revokeObjectURL(a.href);
+  showToast('Download started!');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

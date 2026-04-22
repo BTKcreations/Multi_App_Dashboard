@@ -1,0 +1,20 @@
+{
+  "name": "Multi App Dashboard",
+  "short_name": "AppDash",
+  "description": "A powerful multi-app dashboard with productivity tools, games, education apps, and AI features.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#6366f1",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "games", "education", "utilities"]
+}

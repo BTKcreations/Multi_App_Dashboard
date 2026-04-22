@@ -1,0 +1,82 @@
+[
+  {
+    "id": "pdf-extractor",
+    "name": "PDF Extractor",
+    "description": "Extract text content from PDF files with drag-and-drop upload",
+    "category": "Productivity",
+    "icon": "pdf",
+    "path": "apps/pdf-extractor/index.html",
+    "color": "#ef4444",
+    "tags": ["pdf", "text", "extract", "document", "convert"]
+  },
+  {
+    "id": "notes",
+    "name": "Quick Notes",
+    "description": "Create and organize notes with auto-save and markdown support",
+    "category": "Productivity",
+    "icon": "notes",
+    "path": "apps/notes/index.html",
+    "color": "#f59e0b",
+    "tags": ["notes", "writing", "markdown", "organize", "text"]
+  },
+  {
+    "id": "math-solver",
+    "name": "Math Solver",
+    "description": "Solve mathematical equations with step-by-step solutions",
+    "category": "Education",
+    "icon": "math",
+    "path": "apps/math-solver/index.html",
+    "color": "#3b82f6",
+    "tags": ["math", "calculator", "algebra", "equation", "solve"]
+  },
+  {
+    "id": "ask-ai",
+    "name": "AskAI",
+    "description": "AI-powered assistant for questions and explanations",
+    "category": "AI",
+    "icon": "ai",
+    "path": "apps/ask-ai/index.html",
+    "color": "#8b5cf6",
+    "tags": ["ai", "chat", "assistant", "question", "answer"]
+  },
+  {
+    "id": "clash-of-castles",
+    "name": "Clash of Castles",
+    "description": "Build your castle, gather resources, and train your army",
+    "category": "Games",
+    "icon": "castle",
+    "path": "apps/clash-of-castles/index.html",
+    "color": "#10b981",
+    "tags": ["game", "idle", "castle", "strategy", "build"]
+  },
+  {
+    "id": "tap-dash",
+    "name": "Tap Dash",
+    "description": "Endless runner — tap to jump over obstacles and survive",
+    "category": "Games",
+    "icon": "runner",
+    "path": "apps/tap-dash/index.html",
+    "color": "#f97316",
+    "tags": ["game", "runner", "tap", "jump", "endless"]
+  },
+  {
+    "id": "circle-bounce",
+    "name": "Circle Bounce Ball",
+    "description": "Bounce through colorful hoops and match colors to score",
+    "category": "Games",
+    "icon": "bounce",
+    "path": "apps/circle-bounce/index.html",
+    "color": "#ec4899",
+    "tags": ["game", "bounce", "ball", "color", "arcade"]
+  },
+  {
+    "id": "dots-and-boxes",
+    "name": "Dots & Boxes",
+    "description": "Classic strategy game — connect dots and claim boxes vs AI",
+    "category": "Games",
+    "icon": "dots",
+    "path": "apps/dots-and-boxes/index.html",
+    "color": "#06b6d4",
+    "tags": ["game", "strategy", "dots", "boxes", "puzzle"]
+  }
+]

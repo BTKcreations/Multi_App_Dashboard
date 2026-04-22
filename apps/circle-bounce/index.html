@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circle Bounce Ball</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--text:#f1f5f9}
+[data-theme="light"]{--bg:#f8fafc;--text:#0f172a}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none}
+canvas{border-radius:12px;cursor:pointer;touch-action:none}
+.ui{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:20px;font-size:.9rem;font-weight:600}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);z-index:10}
+.overlay h1{font-size:2rem;font-weight:800}
+.overlay p{color:#94a3b8;font-size:.85rem}
+.overlay .score-big{font-size:3rem;font-weight:800;color:#ec4899}
+.play-btn{padding:14px 40px;border:none;border-radius:12px;background:#ec4899;color:#fff;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .2s}
+.play-btn:hover{transform:scale(1.05)}
+.hs{font-size:.8rem;color:#94a3b8}
+</style>
+</head>
+<body>
+<div style="position:relative;display:inline-block">
+  <canvas id="c" width="400" height="600"></canvas>
+  <div class="overlay" id="startOverlay">
+    <h1>⚽ Circle Bounce</h1>
+    <p>Tap to bounce — match your color to the hoop!</p>
+    <button class="play-btn" onclick="startGame()">Play</button>
+    <div class="hs" id="hsStart">High Score: 0</div>
+  </div>
+  <div class="overlay" id="gameOverOverlay" style="display:none">
+    <h1>Game Over</h1>
+    <div class="score-big" id="finalScore">0</div>
+    <div class="hs" id="hsEnd">High Score: 0</div>
+    <button class="play-btn" onclick="startGame()">Retry</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 400, H = 600;
+
+const COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'];
+const GRAVITY = 0.3;
+const BOUNCE = -9;
+
+let hs = parseInt(localStorage.getItem('appdash-bounce-hs') || '0');
+document.getElementById('hsStart').textContent = `High Score: ${hs}`;
+
+let ball, hoops, score, running, particles;
+
+function init() {
+  ball = { x: W / 2, y: H / 2, vy: 0, r: 14, colorIdx: 0 };
+  hoops = [];
+  particles = [];
+  score = 0; running = false;
+  // Spawn initial hoops
+  for (let i = 0; i < 5; i++) spawnHoop(H / 2 - 120 * (i + 1));
+}
+
+function spawnHoop(y) {
+  const gap = 100 + Math.random() * 60;
+  const cx = 80 + Math.random() * (W - 160);
+  const colorIdx = Math.floor(Math.random() * COLORS.length);
+  hoops.push({ x: cx, y: y || hoops[hoops.length - 1].y - (100 + Math.random() * 40), gapW: gap, colorIdx, passed: false });
+}
+
+function startGame() {
+  init();
+  running = true;
+  document.getElementById('startOverlay').style.display = 'none';
+  document.getElementById('gameOverOverlay').style.display = 'none';
+  loop();
+}
+
+function tap() {
+  if (!running) return;
+  ball.vy = BOUNCE;
+  // Change ball color randomly
+  ball.colorIdx = Math.floor(Math.random() * COLORS.length);
+  // Particles
+  for (let i = 0; i < 5; i++) {
+    particles.push({
+      x: ball.x, y: ball.y, vx: (Math.random() - 0.5) * 6, vy: Math.random() * 2 + 1,
+      r: 3 + Math.random() * 3, life: 15, color: COLORS[ball.colorIdx]
+    });
+  }
+}
+
+canvas.addEventListener('click', tap);
+canvas.addEventListener('touchstart', (e) => { e.preventDefault(); tap(); });
+document.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); tap(); } });
+
+function update() {
+  ball.vy += GRAVITY;
+  ball.y += ball.vy;
+
+  // Camera scroll — keep ball in upper half
+  const scrollTarget = H * 0.6;
+  if (ball.y < scrollTarget) {
+    const shift = scrollTarget - ball.y;
+    ball.y = scrollTarget;
+    for (const h of hoops) h.y += shift;
+    for (const p of particles) p.y += shift;
+  }
+
+  // Check hoops
+  for (const h of hoops) {
+    // Pass through hoop
+    if (!h.passed && ball.y < h.y && ball.y + ball.vy >= h.y) {
+      const leftEdge = h.x - h.gapW / 2;
+      const rightEdge = h.x + h.gapW / 2;
+      if (ball.x > leftEdge + ball.r && ball.x < rightEdge - ball.r) {
+        // Color match check
+        if (ball.colorIdx === h.colorIdx) {
+          score += 2; // Bonus for color match
+          for (let i = 0; i < 10; i++) {
+            particles.push({ x: ball.x, y: h.y, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, r: 2 + Math.random() * 4, life: 25, color: COLORS[h.colorIdx] });
+          }
+        } else {
+          score += 1;
+        }
+        h.passed = true;
+      } else {
+        // Hit the hoop edge
+        endGame(); return;
+      }
+    }
+  }
+
+  // Remove off-screen hoops, spawn new ones
+  while (hoops.length > 0 && hoops[0].y > H + 50) {
+    hoops.shift();
+    spawnHoop();
+  }
+
+  // Ball falls off screen
+  if (ball.y > H + 50) { endGame(); return; }
+
+  // Wall bounce
+  if (ball.x - ball.r < 0) { ball.x = ball.r; }
+  if (ball.x + ball.r > W) { ball.x = W - ball.r; }
+
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    particles[i].x += particles[i].vx;
+    particles[i].y += particles[i].vy;
+    particles[i].life--;
+    if (particles[i].life <= 0) particles.splice(i, 1);
+  }
+}
+
+function draw() {
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  ctx.fillStyle = isDark ? '#0b1120' : '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  // Hoops
+  for (const h of hoops) {
+    const color = COLORS[h.colorIdx];
+    const alpha = h.passed ? 0.2 : 0.8;
+    ctx.globalAlpha = alpha;
+
+    // Left bar
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(0, h.y - 4, h.x - h.gapW / 2, 8, 4);
+    ctx.fill();
+
+    // Right bar
+    ctx.beginPath();
+    ctx.roundRect(h.x + h.gapW / 2, h.y - 4, W - (h.x + h.gapW / 2), 8, 4);
+    ctx.fill();
+
+    // Hoop ends (circles)
+    ctx.beginPath();
+    ctx.arc(h.x - h.gapW / 2, h.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(h.x + h.gapW / 2, h.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+  }
+
+  // Particles
+  for (const p of particles) {
+    ctx.globalAlpha = p.life / 25;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Ball
+  ctx.fillStyle = COLORS[ball.colorIdx];
+  ctx.shadowColor = COLORS[ball.colorIdx];
+  ctx.shadowBlur = 15;
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Ball inner highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.beginPath();
+  ctx.arc(ball.x - 4, ball.y - 4, ball.r * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Score
+  ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+  ctx.font = '800 32px Inter';
+  ctx.textAlign = 'center';
+  ctx.fillText(score, W / 2, 50);
+}
+
+function endGame() {
+  running = false;
+  if (score > hs) { hs = score; localStorage.setItem('appdash-bounce-hs', hs); }
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('hsEnd').textContent = `High Score: ${hs}`;
+  document.getElementById('gameOverOverlay').style.display = 'flex';
+}
+
+function loop() {
+  if (!running) return;
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+init(); draw();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

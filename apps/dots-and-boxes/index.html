@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dots & Boxes</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--p1:#3b82f6;--p2:#ef4444;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px;transition:all .3s}
+h1{font-size:1.4rem;font-weight:700;margin-bottom:4px}
+.subtitle{color:var(--text2);font-size:.82rem;margin-bottom:20px}
+.scoreboard{display:flex;gap:24px;margin-bottom:20px;align-items:center}
+.player-score{display:flex;align-items:center;gap:8px;padding:8px 20px;border-radius:100px;border:2px solid transparent;font-weight:600;font-size:.9rem}
+.player-score.active{border-color:currentColor}
+.p1{color:var(--p1)}
+.p2{color:var(--p2)}
+.vs{color:var(--text2);font-size:.8rem;font-weight:500}
+.turn-indicator{font-size:.82rem;color:var(--text2);margin-bottom:16px;font-weight:500}
+.board{position:relative;display:inline-block;margin-bottom:20px}
+.board canvas{cursor:pointer;border-radius:8px}
+.controls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+.ctrl-btn{padding:8px 18px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font-size:.8rem;cursor:pointer;font-family:inherit;transition:all .3s;font-weight:500}
+.ctrl-btn:hover{border-color:var(--p1);color:var(--p1)}
+.ctrl-btn.active{background:var(--p1);color:#fff;border-color:var(--p1)}
+.game-msg{font-size:1rem;font-weight:700;margin-top:8px;min-height:28px;text-align:center}
+.stats-row{display:flex;gap:16px;margin-top:12px;font-size:.75rem;color:var(--text2)}
+</style>
+</head>
+<body>
+<h1>🔵 Dots & Boxes</h1>
+<p class="subtitle">Connect dots. Claim boxes. Beat the AI!</p>
+
+<div class="scoreboard" id="scoreboard">
+  <div class="player-score p1 active" id="p1Score">🔵 You: 0</div>
+  <span class="vs">vs</span>
+  <div class="player-score p2" id="p2Score">🔴 AI: 0</div>
+</div>
+
+<div class="turn-indicator" id="turnIndicator">Your turn — click a line between two dots</div>
+
+<div class="controls">
+  <button class="ctrl-btn active" onclick="setSize(4)" id="btn4">4×4</button>
+  <button class="ctrl-btn" onclick="setSize(5)" id="btn5">5×5</button>
+  <button class="ctrl-btn" onclick="setSize(6)" id="btn6">6×6</button>
+  <button class="ctrl-btn" onclick="newGame()" style="border-color:var(--p1);color:var(--p1)">New Game</button>
+</div>
+
+<div class="board">
+  <canvas id="canvas" width="360" height="360"></canvas>
+</div>
+
+<div class="game-msg" id="gameMsg"></div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let gridSize = 4;
+let cellSize, padding;
+let hLines, vLines, boxes;
+let scores, currentPlayer, gameActive;
+let hoverLine = null;
+
+function setSize(s) {
+  gridSize = s;
+  document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn' + s).classList.add('active');
+  newGame();
+}
+
+function newGame() {
+  const canvasSize = Math.min(360, window.innerWidth - 40);
+  canvas.width = canvasSize; canvas.height = canvasSize;
+  padding = 30;
+  cellSize = (canvasSize - padding * 2) / (gridSize - 1);
+
+  // Horizontal lines: (gridSize-1) * gridSize
+  hLines = Array.from({ length: gridSize }, () => Array(gridSize - 1).fill(0));
+  // Vertical lines: gridSize * (gridSize-1)
+  vLines = Array.from({ length: gridSize - 1 }, () => Array(gridSize).fill(0));
+  // Boxes: (gridSize-1) * (gridSize-1)
+  boxes = Array.from({ length: gridSize - 1 }, () => Array(gridSize - 1).fill(0));
+  scores = [0, 0];
+  currentPlayer = 0;
+  gameActive = true;
+  document.getElementById('gameMsg').textContent = '';
+  updateUI();
+  draw();
+}
+
+function updateUI() {
+  document.getElementById('p1Score').textContent = `🔵 You: ${scores[0]}`;
+  document.getElementById('p2Score').textContent = `🔴 AI: ${scores[1]}`;
+  document.getElementById('p1Score').classList.toggle('active', currentPlayer === 0);
+  document.getElementById('p2Score').classList.toggle('active', currentPlayer === 1);
+  document.getElementById('turnIndicator').textContent = currentPlayer === 0 ? "Your turn — click a line between two dots" : "AI is thinking...";
+}
+
+function getLineAt(mx, my) {
+  const threshold = 12;
+  // Check horizontal lines
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize - 1; c++) {
+      if (hLines[r][c]) continue;
+      const x1 = padding + c * cellSize;
+      const x2 = padding + (c + 1) * cellSize;
+      const y = padding + r * cellSize;
+      const cx = (x1 + x2) / 2;
+      if (Math.abs(my - y) < threshold && mx > x1 - 5 && mx < x2 + 5) {
+        return { type: 'h', r, c };
+      }
+    }
+  }
+  // Check vertical lines
+  for (let r = 0; r < gridSize - 1; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      if (vLines[r][c]) continue;
+      const x = padding + c * cellSize;
+      const y1 = padding + r * cellSize;
+      const y2 = padding + (r + 1) * cellSize;
+      if (Math.abs(mx - x) < threshold && my > y1 - 5 && my < y2 + 5) {
+        return { type: 'v', r, c };
+      }
+    }
+  }
+  return null;
+}
+
+function placeLine(line, player) {
+  if (line.type === 'h') hLines[line.r][line.c] = player + 1;
+  else vLines[line.r][line.c] = player + 1;
+
+  // Check if any box completed
+  let completed = 0;
+  for (let r = 0; r < gridSize - 1; r++) {
+    for (let c = 0; c < gridSize - 1; c++) {
+      if (boxes[r][c] === 0 &&
+          hLines[r][c] && hLines[r + 1][c] &&
+          vLines[r][c] && vLines[r][c + 1]) {
+        boxes[r][c] = player + 1;
+        scores[player]++;
+        completed++;
+      }
+    }
+  }
+  return completed;
+}
+
+function checkGameOver() {
+  const totalBoxes = (gridSize - 1) * (gridSize - 1);
+  return scores[0] + scores[1] >= totalBoxes;
+}
+
+canvas.addEventListener('click', (e) => {
+  if (!gameActive || currentPlayer !== 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const line = getLineAt(mx, my);
+  if (!line) return;
+
+  const completed = placeLine(line, 0);
+  updateUI(); draw();
+
+  if (checkGameOver()) { endGame(); return; }
+  if (completed === 0) {
+    currentPlayer = 1;
+    updateUI();
+    setTimeout(aiTurn, 600);
+  }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!gameActive || currentPlayer !== 0) { hoverLine = null; draw(); return; }
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  hoverLine = getLineAt(mx, my);
+  draw();
+});
+
+function aiTurn() {
+  if (!gameActive || currentPlayer !== 1) return;
+
+  // Strategy: complete boxes > safe moves > least bad move
+  const moves = getAvailableMoves();
+  if (moves.length === 0) return;
+
+  // 1. Find completing moves
+  let completing = moves.filter(m => wouldComplete(m));
+  if (completing.length > 0) {
+    const m = completing[0];
+    const completed = placeLine(m, 1);
+    updateUI(); draw();
+    if (checkGameOver()) { endGame(); return; }
+    if (completed > 0) { setTimeout(aiTurn, 400); return; }
+  }
+
+  // 2. Find safe moves (don't give opponent a box)
+  let safe = moves.filter(m => !wouldGiveBox(m));
+  if (safe.length > 0) {
+    const m = safe[Math.floor(Math.random() * safe.length)];
+    placeLine(m, 1);
+    currentPlayer = 0;
+    updateUI(); draw();
+    if (checkGameOver()) endGame();
+    return;
+  }
+
+  // 3. Least bad move
+  const m = moves[Math.floor(Math.random() * moves.length)];
+  placeLine(m, 1);
+  currentPlayer = 0;
+  updateUI(); draw();
+  if (checkGameOver()) endGame();
+}
+
+function getAvailableMoves() {
+  const moves = [];
+  for (let r = 0; r < gridSize; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (!hLines[r][c]) moves.push({ type: 'h', r, c });
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize; c++)
+      if (!vLines[r][c]) moves.push({ type: 'v', r, c });
+  return moves;
+}
+
+function wouldComplete(m) {
+  if (m.type === 'h') hLines[m.r][m.c] = 99; else vLines[m.r][m.c] = 99;
+  let completes = false;
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (boxes[r][c] === 0 && hLines[r][c] && hLines[r+1][c] && vLines[r][c] && vLines[r][c+1]) completes = true;
+  if (m.type === 'h') hLines[m.r][m.c] = 0; else vLines[m.r][m.c] = 0;
+  return completes;
+}
+
+function wouldGiveBox(m) {
+  if (m.type === 'h') hLines[m.r][m.c] = 99; else vLines[m.r][m.c] = 99;
+  let gives = false;
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (boxes[r][c] === 0) {
+        let sides = 0;
+        if (hLines[r][c]) sides++; if (hLines[r+1][c]) sides++; if (vLines[r][c]) sides++; if (vLines[r][c+1]) sides++;
+        if (sides === 3) gives = true;
+      }
+  if (m.type === 'h') hLines[m.r][m.c] = 0; else vLines[m.r][m.c] = 0;
+  return gives;
+}
+
+function endGame() {
+  gameActive = false;
+  const msg = scores[0] > scores[1] ? '🎉 You Win!' : scores[1] > scores[0] ? '🤖 AI Wins!' : "🤝 It's a Draw!";
+  document.getElementById('gameMsg').textContent = msg;
+  document.getElementById('turnIndicator').textContent = 'Game Over';
+}
+
+function draw() {
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  ctx.fillStyle = isDark ? '#0b1120' : '#f8fafc';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const dotColor = isDark ? '#475569' : '#94a3b8';
+  const lineInactive = isDark ? '#1e2d4a' : '#e2e8f0';
+  const p1Color = '#3b82f6';
+  const p2Color = '#ef4444';
+
+  // Boxes
+  for (let r = 0; r < gridSize - 1; r++) {
+    for (let c = 0; c < gridSize - 1; c++) {
+      if (boxes[r][c]) {
+        ctx.fillStyle = boxes[r][c] === 1 ? 'rgba(59,130,246,0.15)' : 'rgba(239,68,68,0.15)';
+        ctx.fillRect(padding + c * cellSize, padding + r * cellSize, cellSize, cellSize);
+      }
+    }
+  }
+
+  // Inactive line guides
+  ctx.strokeStyle = lineInactive; ctx.lineWidth = 2;
+  for (let r = 0; r < gridSize; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (!hLines[r][c]) {
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.moveTo(padding + c * cellSize, padding + r * cellSize);
+        ctx.lineTo(padding + (c+1) * cellSize, padding + r * cellSize);
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize; c++)
+      if (!vLines[r][c]) {
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.moveTo(padding + c * cellSize, padding + r * cellSize);
+        ctx.lineTo(padding + c * cellSize, padding + (r+1) * cellSize);
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+
+  // Active lines
+  ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let r = 0; r < gridSize; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (hLines[r][c]) {
+        ctx.strokeStyle = hLines[r][c] === 1 ? p1Color : p2Color;
+        ctx.beginPath();
+        ctx.moveTo(padding + c * cellSize, padding + r * cellSize);
+        ctx.lineTo(padding + (c+1) * cellSize, padding + r * cellSize);
+        ctx.stroke();
+      }
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize; c++)
+      if (vLines[r][c]) {
+        ctx.strokeStyle = vLines[r][c] === 1 ? p1Color : p2Color;
+        ctx.beginPath();
+        ctx.moveTo(padding + c * cellSize, padding + r * cellSize);
+        ctx.lineTo(padding + c * cellSize, padding + (r+1) * cellSize);
+        ctx.stroke();
+      }
+
+  // Hover line
+  if (hoverLine) {
+    ctx.strokeStyle = 'rgba(59,130,246,0.4)'; ctx.lineWidth = 4;
+    if (hoverLine.type === 'h') {
+      ctx.beginPath();
+      ctx.moveTo(padding + hoverLine.c * cellSize, padding + hoverLine.r * cellSize);
+      ctx.lineTo(padding + (hoverLine.c+1) * cellSize, padding + hoverLine.r * cellSize);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(padding + hoverLine.c * cellSize, padding + hoverLine.r * cellSize);
+      ctx.lineTo(padding + hoverLine.c * cellSize, padding + (hoverLine.r+1) * cellSize);
+      ctx.stroke();
+    }
+  }
+
+  // Dots
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      ctx.fillStyle = dotColor;
+      ctx.beginPath();
+      ctx.arc(padding + c * cellSize, padding + r * cellSize, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+newGame();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') { document.documentElement.setAttribute('data-theme', e.data.theme); draw(); }
+});
+</script>
+</body>
+</html>
