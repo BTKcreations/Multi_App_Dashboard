@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clash of Castles</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#10b981;--gold:#f59e0b;--wood:#a3744f;--stone:#94a3b8;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:20px;transition:all .3s}
+.game-header{text-align:center;margin-bottom:20px}
+.game-header h1{font-size:1.4rem;font-weight:700;margin-bottom:4px}
+.game-header p{color:var(--text2);font-size:.82rem}
+.resources{display:flex;justify-content:center;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.resource{display:flex;align-items:center;gap:6px;padding:8px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:100px;font-size:.85rem;font-weight:600}
+.resource .icon{font-size:1.1rem}
+.resource .rate{font-size:.65rem;color:var(--text2);margin-left:2px}
+.sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;max-width:900px;margin:0 auto}
+.section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.section h2{font-size:.95rem;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.building{display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg3);border-radius:8px;margin-bottom:8px}
+.building-info{flex:1}
+.building-name{font-size:.85rem;font-weight:500;display:flex;align-items:center;gap:6px}
+.building-level{font-size:.65rem;color:var(--accent);font-weight:600}
+.building-desc{font-size:.72rem;color:var(--text2);margin-top:2px}
+.building-cost{font-size:.7rem;color:var(--text2);margin-top:2px}
+.upgrade-btn{padding:6px 14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .3s;font-family:inherit}
+.upgrade-btn:hover{opacity:.85}
+.upgrade-btn:disabled{opacity:.35;cursor:not-allowed}
+.army-info{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.army-count{font-size:1.8rem;font-weight:700;color:var(--accent)}
+.army-label{font-size:.82rem;color:var(--text2)}
+.train-btn{width:100%;padding:10px;border:none;border-radius:8px;background:var(--bg3);color:var(--text);font-size:.82rem;cursor:pointer;font-family:inherit;border:1px solid var(--border);transition:all .3s;font-weight:500}
+.train-btn:hover{border-color:var(--accent)}
+.train-btn:disabled{opacity:.35;cursor:not-allowed}
+.attack-section{text-align:center}
+.attack-btn{padding:12px 32px;border:none;border-radius:var(--r);background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .3s;margin-bottom:12px}
+.attack-btn:hover{transform:scale(1.03)}
+.attack-btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.battle-log{max-height:150px;overflow-y:auto;text-align:left;font-size:.75rem;color:var(--text2);background:var(--bg3);border-radius:8px;padding:10px}
+.battle-log div{padding:2px 0;border-bottom:1px solid var(--border)}
+.battle-log .win{color:var(--accent)}
+.battle-log .lose{color:#ef4444}
+.stats{display:flex;justify-content:center;gap:24px;margin-top:20px;flex-wrap:wrap}
+.stat{text-align:center}
+.stat-value{font-size:1.2rem;font-weight:700;color:var(--accent)}
+.stat-label{font-size:.7rem;color:var(--text2)}
+.save-notice{text-align:center;font-size:.7rem;color:var(--text2);margin-top:16px;opacity:.6}
+</style>
+</head>
+<body>
+<div class="game-header">
+  <h1>🏰 Clash of Castles</h1>
+  <p>Build, upgrade, and conquer!</p>
+</div>
+
+<div class="resources" id="resources"></div>
+
+<div class="sections">
+  <div class="section">
+    <h2>🏗️ Buildings</h2>
+    <div id="buildingsList"></div>
+  </div>
+  <div class="section">
+    <h2>⚔️ Army</h2>
+    <div class="army-info">
+      <div class="army-count" id="armyCount">0</div>
+      <div class="army-label">soldiers ready</div>
+    </div>
+    <button class="train-btn" id="trainBtn" onclick="trainSoldier()">🗡️ Train Soldier (Cost: <span id="trainCost">10</span> 🪙)</button>
+    <div style="height:12px"></div>
+    <div class="attack-section">
+      <button class="attack-btn" id="attackBtn" onclick="attack()">⚔️ Attack Enemy Castle</button>
+      <div class="battle-log" id="battleLog"><div>No battles yet...</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="stats" id="stats"></div>
+<div class="save-notice">Progress auto-saved locally 💾</div>
+
+<script>
+const SAVE_KEY = 'appdash-castles';
+
+const BUILDINGS = [
+  { id: 'goldMine', name: '🪙 Gold Mine', desc: 'Produces gold per second', baseCost: { gold: 15 }, baseRate: 1, costMult: 1.6 },
+  { id: 'lumberMill', name: '🪵 Lumber Mill', desc: 'Produces wood per second', baseCost: { gold: 20, wood: 5 }, baseRate: 0.8, costMult: 1.6 },
+  { id: 'quarry', name: '🪨 Quarry', desc: 'Produces stone per second', baseCost: { gold: 30, wood: 15 }, baseRate: 0.5, costMult: 1.7 },
+  { id: 'castle', name: '🏰 Castle Wall', desc: 'Increases defense power', baseCost: { gold: 50, wood: 30, stone: 20 }, baseRate: 0, costMult: 2 },
+];
+
+let game = {
+  gold: 50, wood: 20, stone: 5,
+  buildings: { goldMine: 1, lumberMill: 0, quarry: 0, castle: 0 },
+  soldiers: 0, battles: 0, wins: 0, totalGold: 50,
+  battleLog: []
+};
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) game = { ...game, ...s }; } catch {}
+}
+function save() { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); }
+
+function getCost(b) {
+  const lvl = game.buildings[b.id];
+  const cost = {};
+  for (const [r, base] of Object.entries(b.baseCost)) {
+    cost[r] = Math.floor(base * Math.pow(b.costMult, lvl));
+  }
+  return cost;
+}
+
+function canAfford(cost) {
+  return (!cost.gold || game.gold >= cost.gold) &&
+         (!cost.wood || game.wood >= cost.wood) &&
+         (!cost.stone || game.stone >= cost.stone);
+}
+
+function costStr(cost) {
+  const parts = [];
+  if (cost.gold) parts.push(`${cost.gold} 🪙`);
+  if (cost.wood) parts.push(`${cost.wood} 🪵`);
+  if (cost.stone) parts.push(`${cost.stone} 🪨`);
+  return parts.join(' · ');
+}
+
+function upgrade(bId) {
+  const b = BUILDINGS.find(x => x.id === bId);
+  const cost = getCost(b);
+  if (!canAfford(cost)) return;
+  if (cost.gold) game.gold -= cost.gold;
+  if (cost.wood) game.wood -= cost.wood;
+  if (cost.stone) game.stone -= cost.stone;
+  game.buildings[bId]++;
+  save(); render();
+}
+
+function trainSoldier() {
+  const cost = 10 + game.soldiers * 2;
+  if (game.gold < cost) return;
+  game.gold -= cost;
+  game.soldiers++;
+  save(); render();
+}
+
+function attack() {
+  if (game.soldiers < 1) return;
+  game.battles++;
+  const defense = game.buildings.castle * 3;
+  const power = game.soldiers + defense;
+  const enemyPower = Math.floor(5 + game.battles * 2.5 + Math.random() * game.battles);
+  const won = power > enemyPower;
+
+  let loot = { gold: 0, wood: 0, stone: 0 };
+  let losses = 0;
+
+  if (won) {
+    game.wins++;
+    loot.gold = Math.floor(20 + game.battles * 5 + Math.random() * 30);
+    loot.wood = Math.floor(10 + game.battles * 2);
+    loot.stone = Math.floor(5 + game.battles);
+    game.gold += loot.gold; game.wood += loot.wood; game.stone += loot.stone;
+    game.totalGold += loot.gold;
+    losses = Math.floor(game.soldiers * 0.1 * Math.random());
+  } else {
+    losses = Math.floor(game.soldiers * (0.3 + Math.random() * 0.3));
+  }
+  game.soldiers = Math.max(0, game.soldiers - losses);
+
+  const msg = won
+    ? `⚔️ Victory! Looted ${loot.gold}🪙 ${loot.wood}🪵 ${loot.stone}🪨 | Lost ${losses} soldiers`
+    : `💀 Defeat! Lost ${losses} soldiers. Enemy was too strong (${enemyPower} vs ${power})`;
+  game.battleLog.unshift({ msg, won, time: Date.now() });
+  if (game.battleLog.length > 20) game.battleLog.pop();
+
+  save(); render();
+}
+
+function getRate(res) {
+  if (res === 'gold') return game.buildings.goldMine * 1;
+  if (res === 'wood') return game.buildings.lumberMill * 0.8;
+  if (res === 'stone') return game.buildings.quarry * 0.5;
+  return 0;
+}
+
+function render() {
+  // Resources
+  document.getElementById('resources').innerHTML = [
+    { icon: '🪙', name: 'Gold', val: Math.floor(game.gold), rate: getRate('gold') },
+    { icon: '🪵', name: 'Wood', val: Math.floor(game.wood), rate: getRate('wood') },
+    { icon: '🪨', name: 'Stone', val: Math.floor(game.stone), rate: getRate('stone') },
+  ].map(r => `<div class="resource"><span class="icon">${r.icon}</span>${r.val.toLocaleString()}<span class="rate">+${r.rate.toFixed(1)}/s</span></div>`).join('');
+
+  // Buildings
+  document.getElementById('buildingsList').innerHTML = BUILDINGS.map(b => {
+    const lvl = game.buildings[b.id];
+    const cost = getCost(b);
+    const afford = canAfford(cost);
+    return `<div class="building">
+      <div class="building-info">
+        <div class="building-name">${b.name} <span class="building-level">Lv.${lvl}</span></div>
+        <div class="building-desc">${b.desc}</div>
+        <div class="building-cost">${costStr(cost)}</div>
+      </div>
+      <button class="upgrade-btn" onclick="upgrade('${b.id}')" ${afford ? '' : 'disabled'}>Upgrade</button>
+    </div>`;
+  }).join('');
+
+  // Army
+  document.getElementById('armyCount').textContent = game.soldiers;
+  const trainCostVal = 10 + game.soldiers * 2;
+  document.getElementById('trainCost').textContent = trainCostVal;
+  document.getElementById('trainBtn').disabled = game.gold < trainCostVal;
+  document.getElementById('attackBtn').disabled = game.soldiers < 1;
+
+  // Battle log
+  const log = document.getElementById('battleLog');
+  if (game.battleLog.length > 0) {
+    log.innerHTML = game.battleLog.map(b => `<div class="${b.won ? 'win' : 'lose'}">${b.msg}</div>`).join('');
+  }
+
+  // Stats
+  document.getElementById('stats').innerHTML = [
+    { label: 'Total Gold', value: Math.floor(game.totalGold).toLocaleString() },
+    { label: 'Battles', value: game.battles },
+    { label: 'Wins', value: game.wins },
+    { label: 'Win Rate', value: game.battles > 0 ? Math.round(game.wins / game.battles * 100) + '%' : '—' },
+  ].map(s => `<div class="stat"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join('');
+}
+
+// Game loop
+function tick() {
+  game.gold += getRate('gold') / 10;
+  game.wood += getRate('wood') / 10;
+  game.stone += getRate('stone') / 10;
+  game.totalGold += getRate('gold') / 10;
+}
+
+load(); render();
+setInterval(() => { tick(); render(); save(); }, 100);
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

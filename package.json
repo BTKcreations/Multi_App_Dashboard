@@ -1,0 +1,26 @@
+{
+  "name": "multi_app_dashboard",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "homepage": "https://apps.bstk.in",
+  "scripts": {
+    "predeploy": "git add . && git commit -m 'Prep for deploy' || true",
+    "deploy": "gh-pages -d . -m 'Deploy to GitHub Pages' -t true"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BTKcreations/Multi_App_Dashboard.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/BTKcreations/Multi_App_Dashboard/issues"
+  },
+  "homepage": "https://github.com/BTKcreations/Multi_App_Dashboard#readme",
+  "devDependencies": {
+    "gh-pages": "^6.3.0"
+  }
+}

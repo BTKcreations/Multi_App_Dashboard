@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AskAI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#8b5cf6;--user-bg:#6366f1;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;transition:all .3s}
+.chat-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--bg2)}
+.chat-header .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.chat-header h2{font-size:1rem;font-weight:600;flex:1}
+.chat-header .badge{font-size:.65rem;background:rgba(139,92,246,.15);color:var(--accent);padding:3px 8px;border-radius:100px;font-weight:500}
+.export-btn{padding:6px 12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text2);font-size:.75rem;cursor:pointer;font-family:inherit;transition:all .3s}
+.export-btn:hover{border-color:var(--accent);color:var(--accent)}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.msg{max-width:80%;display:flex;gap:10px;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.75rem}
+.msg.ai .msg-avatar{background:linear-gradient(135deg,#8b5cf6,#6366f1)}
+.msg.user .msg-avatar{background:var(--bg3)}
+.msg-bubble{padding:12px 16px;border-radius:16px;font-size:.88rem;line-height:1.65}
+.msg.ai .msg-bubble{background:var(--bg2);border:1px solid var(--border);border-top-left-radius:4px}
+.msg.user .msg-bubble{background:var(--user-bg);color:#fff;border-top-right-radius:4px}
+.msg-bubble p{margin-bottom:8px}
+.msg-bubble p:last-child{margin-bottom:0}
+.msg-bubble code{background:rgba(0,0,0,.2);padding:2px 6px;border-radius:4px;font-size:.8rem}
+.msg-bubble pre{background:rgba(0,0,0,.3);padding:10px;border-radius:8px;overflow-x:auto;margin:8px 0;font-size:.8rem}
+.msg-bubble ul,.msg-bubble ol{padding-left:18px;margin:8px 0}
+.typing{display:flex;gap:4px;padding:12px 16px;align-self:flex-start}
+.typing span{width:8px;height:8px;background:var(--text2);border-radius:50%;animation:bounce 1.4s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.chat-input-area{padding:16px 20px;border-top:1px solid var(--border);background:var(--bg2)}
+.chat-input-wrap{display:flex;gap:10px;align-items:flex-end}
+.chat-input{flex:1;padding:12px 16px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg3);color:var(--text);font-size:.88rem;font-family:inherit;outline:none;resize:none;max-height:120px;min-height:44px;transition:border-color .3s;line-height:1.5}
+.chat-input:focus{border-color:var(--accent)}
+.send-btn{width:44px;height:44px;border:none;border-radius:var(--r);background:var(--accent);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .3s;flex-shrink:0}
+.send-btn:hover{opacity:.85}
+.send-btn svg{width:20px;height:20px}
+.suggestions{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.suggestion{padding:6px 14px;border:1px solid var(--border);border-radius:100px;background:transparent;color:var(--text2);font-size:.78rem;cursor:pointer;font-family:inherit;transition:all .3s;white-space:nowrap}
+.suggestion:hover{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="chat-header">
+  <div class="avatar">🤖</div>
+  <h2>AskAI</h2>
+  <span class="badge">AI Assistant</span>
+  <button class="export-btn" onclick="exportChat()">📥 Export</button>
+</div>
+
+<div class="chat-messages" id="chatMessages">
+  <div class="msg ai">
+    <div class="msg-avatar">🤖</div>
+    <div class="msg-bubble">
+      <p>Hi! I'm AskAI, your free AI assistant. I can help with:</p>
+      <ul>
+        <li>General knowledge questions</li>
+        <li>Coding help and explanations</li>
+        <li>Math and science topics</li>
+        <li>Writing and creative ideas</li>
+      </ul>
+      <p>What would you like to know?</p>
+    </div>
+  </div>
+</div>
+
+<div class="chat-input-area">
+  <div class="suggestions" id="suggestions">
+    <button class="suggestion" onclick="askSuggestion('What is machine learning?')">What is ML?</button>
+    <button class="suggestion" onclick="askSuggestion('Explain recursion simply')">Explain recursion</button>
+    <button class="suggestion" onclick="askSuggestion('Write a haiku about coding')">Haiku about coding</button>
+    <button class="suggestion" onclick="askSuggestion('What are design patterns?')">Design patterns</button>
+  </div>
+  <div class="chat-input-wrap">
+    <textarea class="chat-input" id="chatInput" placeholder="Ask me anything..." rows="1"></textarea>
+    <button class="send-btn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const suggestions = document.getElementById('suggestions');
+let conversationHistory = [];
+
+// Knowledge base for pattern-matched responses
+const KB = {
+  'machine learning': "**Machine Learning** is a subset of artificial intelligence where computers learn patterns from data without being explicitly programmed.\n\n**Key types:**\n- **Supervised Learning**: Learning from labeled data (e.g., spam detection)\n- **Unsupervised Learning**: Finding patterns in unlabeled data (e.g., clustering)\n- **Reinforcement Learning**: Learning through trial and reward (e.g., game AI)\n\nPopular frameworks include TensorFlow, PyTorch, and scikit-learn.",
+  'recursion': "**Recursion** is when a function calls itself to solve smaller instances of the same problem.\n\n**Think of it like Russian nesting dolls** 🪆 — each doll contains a smaller version of itself.\n\n```\nfunction factorial(n) {\n  if (n <= 1) return 1;  // Base case\n  return n * factorial(n - 1);  // Recursive case\n}\n```\n\n**Key concepts:**\n- **Base case**: The condition that stops recursion\n- **Recursive case**: The function calling itself with a simpler input\n- **Stack**: Each call is added to the call stack\n\n⚠️ Always define a base case to avoid infinite loops!",
+  'haiku': "Here's a haiku about coding:\n\n*Bugs hide in the code*\n*Console.log reveals the truth*\n*One semicolon*\n\n🎋",
+  'design pattern': "**Design Patterns** are reusable solutions to common software problems.\n\n**Creational:**\n- Singleton, Factory, Builder\n\n**Structural:**\n- Adapter, Decorator, Facade\n\n**Behavioral:**\n- Observer, Strategy, Command\n\nThe most commonly used are **Singleton** (single instance), **Observer** (event-driven updates), and **Factory** (flexible object creation).",
+  'javascript': "**JavaScript** is the language of the web! Here are some modern features:\n\n- **Arrow functions**: `const add = (a, b) => a + b;`\n- **Destructuring**: `const { name, age } = person;`\n- **Async/Await**: Cleaner promise handling\n- **Optional chaining**: `user?.address?.city`\n- **Nullish coalescing**: `value ?? 'default'`",
+  'python': "**Python** is known for its readability and versatility.\n\n**Popular uses:**\n- Data Science (pandas, numpy)\n- Machine Learning (scikit-learn, TensorFlow)\n- Web Development (Django, Flask)\n- Automation & Scripting\n- API Development (FastAPI)\n\n**Fun fact**: Python is named after Monty Python! 🐍",
+  'hello': "Hello! 👋 Great to chat with you. I'm AskAI — ask me anything about programming, science, math, or general knowledge. How can I help you today?",
+  'thank': "You're welcome! 😊 Feel free to ask me anything else. I'm here to help!",
+  'help': "I can assist you with:\n\n📚 **Knowledge** — Science, history, geography\n💻 **Coding** — JavaScript, Python, algorithms\n🧮 **Math** — Formulas, concepts, problem-solving\n✍️ **Writing** — Ideas, grammar, creative prompts\n🎨 **Design** — UI/UX tips, color theory\n\nJust type your question and I'll do my best to help!"
+};
+
+const fallbacks = [
+  "That's an interesting question! While I don't have a specific answer for that, I'd recommend checking resources like MDN Web Docs, Wikipedia, or Stack Overflow for detailed information.",
+  "Great question! I'm a simplified AI assistant, so my knowledge is limited. For more comprehensive answers, I'd suggest using a full-featured AI like ChatGPT or Gemini.",
+  "I appreciate your curiosity! Let me share what I can: this topic is quite broad. Could you narrow down your question a bit? That way I can provide a more focused response.",
+  "That's a thoughtful question! While I may not have the perfect answer, I'd love to help you explore it. Can you tell me more about what specifically you'd like to know?",
+];
+
+chatInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+chatInput.addEventListener('input', () => {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+});
+
+function askSuggestion(text) {
+  chatInput.value = text;
+  sendMessage();
+}
+
+function sendMessage() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+
+  // Hide suggestions after first message
+  suggestions.style.display = 'none';
+
+  // Add user message
+  appendMessage('user', text);
+  conversationHistory.push({ role: 'user', content: text });
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+
+  // Show typing indicator
+  const typingEl = document.createElement('div');
+  typingEl.className = 'typing';
+  typingEl.innerHTML = '<span></span><span></span><span></span>';
+  chatMessages.appendChild(typingEl);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  // Generate response with delay
+  const delay = 800 + Math.random() * 1200;
+  setTimeout(() => {
+    typingEl.remove();
+    const response = generateResponse(text);
+    appendMessage('ai', response);
+    conversationHistory.push({ role: 'ai', content: response });
+  }, delay);
+}
+
+function appendMessage(role, content) {
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const avatar = role === 'ai' ? '🤖' : '👤';
+  // Simple markdown-like rendering
+  let html = content
+    .replace(/```([\s\S]*?)```/g, '<pre>$1</pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+  html = '<p>' + html + '</p>';
+
+  div.innerHTML = `<div class="msg-avatar">${avatar}</div><div class="msg-bubble">${html}</div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function generateResponse(input) {
+  const lower = input.toLowerCase();
+
+  // Check knowledge base
+  for (const [key, response] of Object.entries(KB)) {
+    if (lower.includes(key)) return response;
+  }
+
+  // Math expression detection
+  if (/^[\d\s+\-*/^().%]+$/.test(input.trim())) {
+    try {
+      const result = Function('"use strict"; return (' + input + ')')();
+      return `The result of \`${input}\` is **${result}** ✅`;
+    } catch {}
+  }
+
+  // Greeting patterns
+  if (/^(hi|hey|hello|howdy|sup)/i.test(lower)) return KB['hello'];
+  if (/thank/i.test(lower)) return KB['thank'];
+
+  // Fallback
+  return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+}
+
+function exportChat() {
+  const text = conversationHistory.map(m =>
+    `[${m.role === 'user' ? 'You' : 'AskAI'}]: ${m.content}`
+  ).join('\n\n');
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'askai-chat.txt';
+  a.click();
+}
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>

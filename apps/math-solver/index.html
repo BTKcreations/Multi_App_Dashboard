@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Solver</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.2.1/math.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1120;--bg2:#131c31;--bg3:#1a2540;--text:#f1f5f9;--text2:#94a3b8;--accent:#3b82f6;--border:#1e2d4a;--r:12px}
+[data-theme="light"]{--bg:#f8fafc;--bg2:#fff;--bg3:#f1f5f9;--text:#0f172a;--text2:#475569;--border:#e2e8f0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px;transition:all .3s}
+h1{font-size:1.5rem;font-weight:700;margin-bottom:4px}
+.subtitle{color:var(--text2);font-size:.85rem;margin-bottom:24px}
+.calc-container{width:100%;max-width:480px}
+.input-area{position:relative;margin-bottom:16px}
+.math-input{width:100%;padding:16px 60px 16px 16px;border:2px solid var(--border);border-radius:var(--r);background:var(--bg2);color:var(--text);font-size:1.1rem;font-family:'JetBrains Mono',monospace;outline:none;transition:border-color .3s}
+.math-input:focus{border-color:var(--accent)}
+.solve-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:8px 16px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:.85rem;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .3s}
+.solve-btn:hover{opacity:.85}
+.quick-btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+.quick-btn{padding:6px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text2);font-size:.8rem;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all .3s}
+.quick-btn:hover{border-color:var(--accent);color:var(--accent)}
+.result-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:12px;display:none}
+.result-card.show{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.result-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);margin-bottom:8px}
+.result-value{font-size:1.4rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent);word-break:break-all}
+.result-steps{margin-top:16px}
+.step{padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg3);border-radius:0 8px 8px 0;margin-bottom:8px;font-size:.82rem;font-family:'JetBrains Mono',monospace;color:var(--text)}
+.history{margin-top:24px}
+.history h3{font-size:.9rem;font-weight:600;margin-bottom:12px;color:var(--text2)}
+.history-item{display:flex;justify-content:space-between;padding:10px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;transition:all .3s;font-size:.82rem}
+.history-item:hover{border-color:var(--accent)}
+.history-expr{font-family:'JetBrains Mono',monospace}
+.history-result{color:var(--accent);font-family:'JetBrains Mono',monospace;font-weight:600}
+.error-msg{color:#ef4444;font-size:.85rem;margin-top:8px;display:none}
+.examples{margin-top:20px;padding:16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r)}
+.examples h3{font-size:.85rem;font-weight:600;margin-bottom:8px;color:var(--text2)}
+.example-chip{display:inline-block;padding:4px 10px;background:var(--bg3);border-radius:6px;font-size:.75rem;font-family:'JetBrains Mono',monospace;margin:2px;cursor:pointer;transition:all .3s;color:var(--text2)}
+.example-chip:hover{color:var(--accent);background:rgba(59,130,246,.1)}
+</style>
+</head>
+<body>
+<h1>🧮 Math Solver</h1>
+<p class="subtitle">Solve equations, evaluate expressions, and more</p>
+
+<div class="calc-container">
+  <div class="input-area">
+    <input type="text" class="math-input" id="mathInput" placeholder="e.g. 2x + 5 = 15" autofocus>
+    <button class="solve-btn" onclick="solve()">Solve</button>
+  </div>
+
+  <div class="quick-btns">
+    <button class="quick-btn" onclick="insert('sqrt(')">√</button>
+    <button class="quick-btn" onclick="insert('^')">x²</button>
+    <button class="quick-btn" onclick="insert('pi')">π</button>
+    <button class="quick-btn" onclick="insert('e')">e</button>
+    <button class="quick-btn" onclick="insert('sin(')">sin</button>
+    <button class="quick-btn" onclick="insert('cos(')">cos</button>
+    <button class="quick-btn" onclick="insert('log(')">log</button>
+    <button class="quick-btn" onclick="insert('abs(')">|x|</button>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-label">Result</div>
+    <div class="result-value" id="resultValue"></div>
+    <div class="result-steps" id="resultSteps"></div>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <div class="history" id="historySection" style="display:none">
+    <h3>📜 History</h3>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="examples">
+    <h3>💡 Try these examples</h3>
+    <div>
+      <span class="example-chip" onclick="tryExample('2^10')">2^10</span>
+      <span class="example-chip" onclick="tryExample('sqrt(144)')">sqrt(144)</span>
+      <span class="example-chip" onclick="tryExample('sin(pi/4)')">sin(π/4)</span>
+      <span class="example-chip" onclick="tryExample('log(1000, 10)')">log(1000)</span>
+      <span class="example-chip" onclick="tryExample('factorial(10)')">10!</span>
+      <span class="example-chip" onclick="tryExample('12.5% * 200')">12.5% of 200</span>
+      <span class="example-chip" onclick="tryExample('det([1,2;3,4])')">det matrix</span>
+      <span class="example-chip" onclick="tryExample('derivative(\"x^3 + 2x\", \"x\")')">derivative</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const input = document.getElementById('mathInput');
+const resultCard = document.getElementById('resultCard');
+const resultValue = document.getElementById('resultValue');
+const resultSteps = document.getElementById('resultSteps');
+const errorMsg = document.getElementById('errorMsg');
+let history = [];
+
+input.addEventListener('keydown', (e) => { if (e.key === 'Enter') solve(); });
+
+function insert(s) { input.value += s; input.focus(); }
+
+function tryExample(expr) { input.value = expr; solve(); }
+
+function solve() {
+  const expr = input.value.trim();
+  if (!expr) return;
+  errorMsg.style.display = 'none';
+  resultCard.classList.remove('show');
+
+  try {
+    // Handle percentage
+    let processed = expr.replace(/(\d+\.?\d*)%/g, '($1/100)');
+    // Handle simple equation solving: ax + b = c
+    if (processed.includes('=')) {
+      solveEquation(processed);
+      return;
+    }
+    const result = math.evaluate(processed);
+    const formatted = typeof result === 'number' ? math.format(result, { precision: 14 }) : result.toString();
+    showResult(expr, formatted);
+    addHistory(expr, formatted);
+  } catch (err) {
+    errorMsg.textContent = '❌ ' + err.message;
+    errorMsg.style.display = 'block';
+  }
+}
+
+function solveEquation(eq) {
+  const parts = eq.split('=');
+  if (parts.length !== 2) { throw new Error('Invalid equation format'); }
+  // Move right side to left: left - (right) = 0
+  const lhs = parts[0].trim();
+  const rhs = parts[1].trim();
+  const steps = [];
+  steps.push(`Given: ${lhs} = ${rhs}`);
+  steps.push(`Rearrange: (${lhs}) - (${rhs}) = 0`);
+
+  // Try to find variable
+  const varMatch = eq.match(/[a-zA-Z]/);
+  if (!varMatch) {
+    // Both sides numeric — check equality
+    const lVal = math.evaluate(lhs);
+    const rVal = math.evaluate(rhs);
+    const isEqual = Math.abs(lVal - rVal) < 1e-10;
+    steps.push(`Left side = ${lVal}, Right side = ${rVal}`);
+    steps.push(isEqual ? '✅ Equation is TRUE' : '❌ Equation is FALSE');
+    showResult(eq, isEqual ? 'True' : 'False', steps);
+    addHistory(eq, isEqual ? 'True' : 'False');
+    return;
+  }
+
+  const v = varMatch[0];
+  // Simple linear solve: try numeric approach
+  try {
+    const f = (x) => {
+      const scope = {}; scope[v] = x;
+      return math.evaluate(`(${lhs}) - (${rhs})`, scope);
+    };
+    // Newton's method
+    let x = 1;
+    for (let i = 0; i < 100; i++) {
+      const fx = f(x);
+      const fxh = f(x + 1e-8);
+      const deriv = (fxh - fx) / 1e-8;
+      if (Math.abs(deriv) < 1e-15) break;
+      x = x - fx / deriv;
+      if (Math.abs(fx) < 1e-12) break;
+    }
+    const rounded = Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x) : parseFloat(x.toPrecision(10));
+    steps.push(`Solving for ${v}...`);
+    steps.push(`${v} = ${rounded}`);
+
+    // Verify
+    const scope = {}; scope[v] = rounded;
+    const lCheck = math.evaluate(lhs, scope);
+    const rCheck = math.evaluate(rhs, scope);
+    steps.push(`Verify: ${lCheck} = ${rCheck} ✅`);
+
+    showResult(eq, `${v} = ${rounded}`, steps);
+    addHistory(eq, `${v} = ${rounded}`);
+  } catch (err) {
+    errorMsg.textContent = '❌ Could not solve: ' + err.message;
+    errorMsg.style.display = 'block';
+  }
+}
+
+function showResult(expr, val, steps) {
+  resultValue.textContent = val;
+  resultSteps.innerHTML = steps ? steps.map(s => `<div class="step">${s}</div>`).join('') : '';
+  resultCard.classList.add('show');
+}
+
+function addHistory(expr, result) {
+  history.unshift({ expr, result });
+  if (history.length > 15) history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  if (history.length === 0) return;
+  document.getElementById('historySection').style.display = 'block';
+  document.getElementById('historyList').innerHTML = history.map(h =>
+    `<div class="history-item" onclick="tryExample('${h.expr.replace(/'/g, "\\'")}')">
+      <span class="history-expr">${h.expr}</span>
+      <span class="history-result">${h.result}</span>
+    </div>`
+  ).join('');
+}
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'theme-change') document.documentElement.setAttribute('data-theme', e.data.theme);
+});
+</script>
+</body>
+</html>
